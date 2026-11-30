@@ -1,1159 +1,436 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f8f4ef">
-<title>MAHI BABY · Social Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f2ec">
+<title>MAHI BABY — Connect & Share</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
- --bg:#f8f4ef;--paper:#fffdfb;--ink:#30232e;--muted:#8b7c86;
- --plum:#59384f;--rose:#c78391;--line:#eadfe4;--soft:#f2e8ec;
- --shadow:0 10px 35px #39233310;--green:#587b68;
+ --bg:#f8f2ec;--paper:#fffdfb;--paper2:#f3e9e2;--ink:#30242d;
+ --muted:#887984;--plum:#653b59;--plum2:#81516f;--rose:#d98da0;
+ --rose2:#f2d9df;--line:#eadde2;--good:#477a61;--bad:#b34b5c;
+ --shadow:0 12px 35px rgba(71,43,63,.09);--radius:20px;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 button,input,textarea,select{font:inherit}
-button{cursor:pointer;transition:.15s ease}
-button:disabled{opacity:.5;cursor:not-allowed}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+a{color:inherit;text-decoration:none}
 .hidden{display:none!important}
-a{color:var(--plum)}
-.topbar{
- height:65px;background:#fffdfbf2;border-bottom:1px solid var(--line);
- display:flex;align-items:center;justify-content:space-between;padding:0 5%;
- position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)
-}
-.logo{font-weight:950;letter-spacing:2px;color:var(--plum);font-size:19px;cursor:pointer}
-.top-actions{display:flex;align-items:center;gap:9px}
-.btn{border:0;border-radius:12px;padding:11px 15px;background:var(--plum);color:white;font-weight:750}
-.btn:hover{background:#76536b;transform:translateY(-1px)}
-.btn.light{background:var(--soft);color:var(--plum)}
-.btn.line{background:transparent;border:1px solid var(--line);color:var(--plum)}
-.btn.sm{padding:7px 10px;font-size:12px}
-.iconbtn{border:0;background:transparent;color:var(--plum);font-size:21px}
-.layout{max-width:1150px;margin:24px auto;padding:0 17px;display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:22px}
-.main{min-width:0}
-.panel{background:var(--paper);border:1px solid var(--line);border-radius:19px;padding:17px;margin-bottom:16px;box-shadow:var(--shadow)}
-.hero{padding:28px;background:linear-gradient(120deg,#f1e3e8,#fffaf5)}
-.hero h1{font-size:clamp(27px,5vw,42px);margin:0 0 10px;color:var(--plum)}
-.hero p{color:var(--muted);line-height:1.6;margin:0 0 16px}
-h2,h3,p{margin-top:0}
-.heading{font-size:17px;font-weight:850;margin:0 0 14px}
-.muted{color:var(--muted);font-size:12px}
-.row{display:flex;align-items:center;gap:10px}
-.between{justify-content:space-between}
-.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--soft);border:1px solid var(--line);flex-shrink:0}
-.avatar.small{width:29px;height:29px}
-.avatar.large{width:90px;height:90px}
-.avatar-button{padding:0;border:0;background:none;display:flex;align-items:center}
-.click-name{cursor:pointer}
-.click-name:hover{text-decoration:underline;color:var(--rose)}
-input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink);outline:none}
-textarea{min-height:75px;resize:vertical}
-input:focus,textarea:focus,select:focus{border-color:var(--rose);box-shadow:0 0 0 3px #c7839118}
-.field{margin:11px 0}
-.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
-.tab{border:1px solid var(--line);background:white;color:var(--plum);border-radius:11px;padding:8px 13px;font-weight:700}
-.tab.active{background:var(--plum);color:white}
-.stories{display:flex;gap:13px;overflow:auto;padding:4px 0 10px}
-.story{min-width:62px;text-align:center;cursor:pointer}
-.story img{width:55px;height:55px;border-radius:50%;object-fit:cover;border:2px solid var(--rose);padding:2px}
-.story small{display:block;font-size:11px;color:var(--muted);margin-top:5px}
-.feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.post{padding:0;overflow:hidden;min-width:0}
-.post-head{padding:13px 14px}
-.post-media{display:block;width:100%;max-height:650px;object-fit:contain;background:#f1ece9;cursor:zoom-in}
-.post-caption{padding:12px 15px;line-height:1.5;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
-.post-actions{display:flex;gap:16px;padding:0 15px 10px;flex-wrap:wrap}
-.post-actions button{border:0;background:none;color:var(--plum);font-size:13px;padding:5px 0}
-.post-actions button:hover{color:var(--rose)}
-.post-meta{padding:0 15px 13px;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
-.person-list,.inbox-list{display:flex;flex-direction:column;gap:9px}
-.person,.conversation{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:13px;cursor:pointer}
-.person:hover,.conversation:hover{background:var(--soft)}
-.person-info{flex:1;min-width:0}
-.person-info strong,.person-info small{display:block;overflow:hidden;text-overflow:ellipsis}
-.person-info small{font-size:11px;color:var(--muted);margin-top:3px}
-.profile-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.profile-stats{display:flex;gap:20px;font-size:13px;margin-top:12px}
-.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:18px}
-.profile-grid img,.profile-grid video{width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer}
-.chat-panel{padding:0;overflow:hidden}
-.chat-head{padding:12px 14px;border-bottom:1px solid var(--line)}
-.chat-messages{height:min(55vh,520px);overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:9px;background:#fbf8f5}
-.message{max-width:82%;align-self:flex-start;background:white;border:1px solid var(--line);padding:9px 10px;border-radius:13px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
-.message.mine{align-self:flex-end;background:#f0e1e8;border-color:#e6d3dc}
-.message img{display:block;max-width:min(230px,100%);max-height:250px;object-fit:contain;border-radius:9px;cursor:zoom-in}
-.message video{max-width:100%;max-height:250px;border-radius:9px}
-.message .sticker-image{width:115px;height:115px;object-fit:contain}
-.message small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
-.shared-post{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;margin:5px 0}
-.shared-post img,.shared-post video{width:100%;max-height:220px;object-fit:cover;display:block}
-.shared-post-info{padding:9px}
-.shared-post-info b{display:block;margin-bottom:3px}
-.shared-post-info p{font-size:11px;color:var(--muted);margin:4px 0}
-.reply-quote{border-left:3px solid var(--rose);padding:6px 8px;margin-bottom:7px;background:#ffffff9c;border-radius:5px;font-size:11px;color:var(--muted)}
-.message-tools{display:flex;gap:9px;margin-top:6px;flex-wrap:wrap}
-.message-tools button{border:0;background:none;color:var(--plum);font-size:11px;padding:2px}
-.reply-bar{display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:8px 10px;border-radius:9px;font-size:11px;margin-bottom:8px}
-.chat-compose{padding:11px;border-top:1px solid var(--line);background:white}
-.compose-row{display:flex;align-items:center;gap:7px}
-.compose-row input{min-width:0}
-.attach{border:0;background:var(--soft);color:var(--plum);padding:10px;border-radius:10px}
-.chat-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.sticker-picker{margin-top:9px;padding:11px;border:1px solid var(--line);border-radius:13px;background:white}
-.pack-strip{display:flex;gap:7px;overflow:auto;padding:5px 0}
-.pack-button{border:1px solid var(--line);border-radius:10px;padding:7px;background:var(--soft);min-width:60px;color:var(--plum)}
-.sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sticker-choice{border:0;background:#f8f3f5;border-radius:11px;padding:6px}
-.sticker-choice img{width:100%;height:65px;object-fit:contain}
-.notice{padding:10px 12px;background:var(--soft);border-radius:11px;font-size:12px;color:var(--plum);margin:10px 0}
-.empty{text-align:center;padding:25px 10px;color:var(--muted);font-size:13px}
-.modal{position:fixed;inset:0;background:#1c121dcc;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
-.modal-card{width:min(510px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:19px;padding:19px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tiny{font-size:11px}
+.topbar{height:66px;position:sticky;top:0;z-index:30;background:rgba(255,253,251,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100vw - 1160px)/2));gap:12px}
+.brand{font-family:Georgia,serif;font-weight:800;letter-spacing:1px;font-size:23px;color:var(--plum);white-space:nowrap}
+.brand span{color:var(--rose)}
+.top-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{border:1px solid var(--line);background:var(--paper);color:var(--plum);width:40px;height:40px;border-radius:14px;font-size:18px}
+.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--rose2);display:inline-flex;align-items:center;justify-content:center;color:var(--plum);font-weight:800;flex:none;border:1px solid var(--line)}
+.avatar.sm{width:34px;height:34px;font-size:12px}
+.avatar.lg{width:88px;height:88px;font-size:26px}
+.app{max-width:1160px;margin:auto;padding:22px 16px 100px;display:grid;grid-template-columns:230px minmax(0,1fr) 260px;gap:22px}
+.sidebar,.rightbar{position:sticky;top:86px;align-self:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.navpanel{padding:12px}
+.navitem{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;color:#685562;font-weight:650;border:0;background:transparent;width:100%;text-align:left}
+.navitem:hover,.navitem.active{background:var(--rose2);color:var(--plum)}
+.navitem .ico{width:23px;text-align:center;font-size:19px}
+.primary{border:0;background:var(--plum);color:white;padding:12px 17px;border-radius:13px;font-weight:750;box-shadow:0 6px 16px #653b5925}
+.primary:hover{background:#4f2d46}
+.secondary{border:1px solid var(--line);background:var(--paper);color:var(--plum);padding:10px 14px;border-radius:12px;font-weight:650}
+.danger{color:var(--bad)}
+.section-title{font-size:20px;margin:0 0 14px;font-weight:800;color:var(--plum)}
+.feedcol{min-width:0}
+.stories{padding:15px;margin-bottom:18px;overflow:hidden}
+.story-row{display:flex;gap:14px;overflow-x:auto;padding:2px 1px 6px}
+.story-person{width:66px;flex:none;text-align:center;font-size:11px;color:var(--muted);cursor:pointer}
+.story-ring{width:58px;height:58px;border-radius:50%;padding:3px;margin:0 auto 6px;background:linear-gradient(135deg,var(--rose),var(--plum))}
+.story-ring img,.story-ring .fallback{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid white;background:var(--rose2);display:flex;align-items:center;justify-content:center;color:var(--plum);font-weight:800}
+.create-story .story-ring{background:var(--paper2);border:1px dashed var(--rose)}
+.create-story .fallback{font-size:25px}
+.composer{padding:16px;margin-bottom:18px}
+.composer-head{display:flex;align-items:center;gap:10px}
+.composer textarea{width:100%;resize:vertical;min-height:72px;border:0;outline:0;background:transparent;padding:14px 0;color:var(--ink)}
+.composer-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;gap:8px;flex-wrap:wrap}
+.post{margin-bottom:18px;overflow:hidden}
+.post-head{display:flex;align-items:center;gap:10px;padding:14px 15px}
+.user-link{font-weight:800;color:var(--plum);cursor:pointer}
+.user-link:hover{text-decoration:underline}
+.post-menu{margin-left:auto}
+.post-media{width:100%;max-height:650px;object-fit:contain;background:#f0e9e7;display:block}
+.post-caption{padding:12px 16px 4px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-actions{display:flex;align-items:center;gap:16px;padding:11px 15px 5px}
+.action{border:0;background:transparent;color:var(--plum);font-size:20px;padding:4px 0}
+.action.active{color:#cf5576}
+.action-label{font-size:13px;color:var(--muted);font-weight:650}
+.post-meta{padding:0 16px 12px;font-size:12px;color:var(--muted)}
+.comments{padding:0 15px 14px}
+.comment-list{max-height:180px;overflow:auto}
+.comment{font-size:13px;padding:5px 0;line-height:1.4}
+.comment-form{display:flex;gap:8px;margin-top:8px}
+.comment-form input,.field{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffaf8;color:var(--ink);outline:none}
+.comment-form input:focus,.field:focus{border-color:var(--rose)}
+.comment-form button{border:0;background:transparent;color:var(--plum);font-weight:800}
+.rightbox{padding:16px;margin-bottom:16px}
+.searchbox{display:flex;gap:7px}
+.searchbox input{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--paper)}
+.result{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.result:last-child{border:0}
+.mobile-nav{display:none}
+.page{grid-column:1/-1;min-width:0}
+.profile-cover{height:150px;background:linear-gradient(120deg,#e8c6ce,#8b607c);border-radius:20px 20px 0 0}
+.profile-main{padding:0 22px 22px}
+.profile-top{display:flex;align-items:end;gap:15px;margin-top:-44px;flex-wrap:wrap}
+.profile-top .avatar{border:4px solid var(--paper)}
+.profile-info{padding-top:12px;flex:1;min-width:180px}
+.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.profile-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--paper2)}
+.profile-stats{display:flex;gap:24px;margin:14px 0;color:var(--muted);font-size:13px}
+.profile-stats b{color:var(--plum)}
+.form-card{max-width:460px;margin:45px auto;padding:24px}
+.form-card h2{margin-top:0;color:var(--plum)}
+.form-card label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
+.form-card .primary{width:100%;margin-top:16px}
+.chat-layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:560px;overflow:hidden}
+.chat-list{border-right:1px solid var(--line);padding:14px}
+.chat-row{display:flex;gap:10px;align-items:center;padding:12px 7px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
+.chat-row:hover{background:var(--rose2)}
+.chat-window{display:flex;flex-direction:column;min-height:560px}
+.chat-head{padding:14px;border-bottom:1px solid var(--line);font-weight:800;color:var(--plum)}
+.messages{padding:16px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;max-height:470px}
+.bubble{max-width:78%;padding:10px 13px;border-radius:15px;background:var(--paper2);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.mine{align-self:flex-end;background:#ead4df}
+.chat-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.chat-compose input{flex:1;min-width:0}
+.shared-card{border:1px solid var(--line);border-radius:12px;padding:9px;margin-top:6px;max-width:240px}
+.shared-card img{width:100%;border-radius:8px;max-height:150px;object-fit:cover}
+.modal-backdrop{position:fixed;inset:0;background:#21151f88;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.modal-head h3{margin:0}
-.viewer{position:fixed;inset:0;background:#100c10f5;z-index:70;display:flex;align-items:center;justify-content:center;padding:15px}
-.viewer img,.viewer video{max-width:95vw;max-height:88vh;object-fit:contain}
-.viewer button{position:absolute;top:17px;right:18px;border:0;border-radius:50%;width:42px;height:42px;background:#ffffff22;color:white;font-size:22px}
-.story-viewer{position:fixed;inset:0;background:#160f17f5;z-index:65;display:flex;align-items:center;justify-content:center;padding:18px}
-.story-card{width:min(430px,100%);height:min(82vh,760px);position:relative;display:flex;align-items:center;justify-content:center;background:#241b24;border-radius:18px;overflow:hidden}
-.story-card img,.story-card video{max-width:100%;max-height:100%;object-fit:contain}
-.story-top{position:absolute;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:9px;color:white;z-index:2}
-.story-top button{margin-left:auto}
-.story-bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:center;z-index:2}
-.story-bottom button{background:#ffffffdd;color:var(--plum);border:0;border-radius:20px;padding:9px 15px;font-weight:750}
-.bottom-nav{display:none}
-.loading-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-right:5px}
-@media(max-width:800px){
- .layout{display:block;margin:14px auto;padding:0 11px}
- .sidebar{display:none}
- .topbar{height:59px;padding:0 13px}
- .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:25;display:flex;justify-content:space-around;background:#fffdfbf5;border-top:1px solid var(--line);padding:9px 3px calc(9px + env(safe-area-inset-bottom))}
- .bottom-nav button{border:0;background:none;color:var(--plum);font-size:11px;min-width:48px}
- body{padding-bottom:75px}
- .feed{grid-template-columns:1fr}
- .post-media{max-height:75vh}
- .message{max-width:90%}
+.modal-head h3{margin:0;color:var(--plum)}
+.close{border:0;background:var(--rose2);color:var(--plum);width:34px;height:34px;border-radius:10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#30242d;color:white;padding:11px 16px;border-radius:12px;z-index:100;max-width:90%;font-size:13px;box-shadow:var(--shadow)}
+.empty{text-align:center;color:var(--muted);padding:30px 15px}
+.story-viewer{position:fixed;inset:0;background:#160f18f2;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.story-box{width:min(420px,100%);height:min(740px,92vh);position:relative;background:#30242d;border-radius:20px;overflow:hidden;color:white}
+.story-box img,.story-box video{width:100%;height:100%;object-fit:contain}
+.story-overlay{position:absolute;top:0;left:0;right:0;padding:16px;background:linear-gradient(#0008,transparent);display:flex;align-items:center;gap:9px}
+.story-overlay button{margin-left:auto}
+.viewer-list{padding:12px 0}
+.viewer-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+@media(max-width:900px){.app{grid-template-columns:190px minmax(0,1fr)}.rightbar{display:none}}
+@media(max-width:650px){
+ .topbar{height:58px;padding:0 12px}.brand{font-size:20px}.app{display:block;padding:12px 10px 90px}
+ .sidebar{display:none}.rightbar{display:none}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fffdfbf2;backdrop-filter:blur(12px);border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+ .mobile-nav button{border:0;background:transparent;color:var(--plum);font-size:20px;padding:7px}
+ .chat-layout{grid-template-columns:1fr;min-height:unset}.chat-list{border:0;border-bottom:1px solid var(--line);max-height:190px;overflow:auto}.chat-window{min-height:420px}
+ .profile-grid{gap:4px}.profile-main{padding:0 13px 16px}.profile-top{gap:10px}.profile-stats{gap:14px}
+ .post-media{max-height:520px}.form-card{margin:22px auto;padding:19px}
 }
 </style>
 </head>
 <body>
-
 <header class="topbar">
- <div class="logo" onclick="go('home')">MAHI BABY</div>
+ <a class="brand" href="#" onclick="showPage('home');return false">MAHI <span>BABY</span></a>
  <div class="top-actions">
-  <button class="iconbtn" onclick="go('explore')" aria-label="Explore">⌕</button>
-  <button id="authButton" class="btn light" onclick="openAuth()">Log in</button>
-  <button class="iconbtn" onclick="go('profile')" aria-label="Profile">◉</button>
+  <button class="icon-btn" onclick="showPage('search')" aria-label="Search">⌕</button>
+  <button class="icon-btn" onclick="showPage('messages')" aria-label="Messages">✉</button>
+  <button class="icon-btn" id="authTop" onclick="showPage(currentUser?'profile':'auth')" aria-label="Account">☺</button>
  </div>
 </header>
-
-<div class="layout">
-<main class="main">
-
-<section id="homePage">
- <div class="panel hero">
-  <h1>Moments worth sharing.</h1>
-  <p>Discover people, share your world and keep the moments that matter. Public posts are visible to everyone.</p>
-  <button class="btn" onclick="go('explore')">Explore community ↗</button>
- </div>
-
- <div class="panel">
-  <div class="row between"><h2 class="heading">Stories</h2><span class="muted">24 hours</span></div>
-  <div id="stories" class="stories"><span class="muted">Loading stories…</span></div>
- </div>
-
- <div class="row between">
-  <h2 class="heading">Community feed</h2>
-  <button class="btn sm light" onclick="go('post')">＋ Post</button>
- </div>
- <div class="tabs"><button class="tab active">Latest</button></div>
- <div id="feedGrid" class="feed"><div class="empty">Loading public posts…</div></div>
-</section>
-
-<section id="explorePage" class="hidden">
- <div class="panel">
-  <h2 class="heading">Discover community</h2>
-  <div class="row">
-   <input id="searchInput" placeholder="Search posts, captions or people..." onkeydown="if(event.key==='Enter')searchAll()">
-   <button class="btn" onclick="searchAll()">Search</button>
+<div class="app">
+ <aside class="sidebar">
+  <div class="panel navpanel">
+   <button class="navitem active" data-page="home" onclick="showPage('home')"><span class="ico">⌂</span> Home</button>
+   <button class="navitem" data-page="search" onclick="showPage('search')"><span class="ico">⌕</span> Search</button>
+   <button class="navitem" data-page="messages" onclick="showPage('messages')"><span class="ico">✉</span> Messages</button>
+   <button class="navitem" data-page="saved" onclick="showPage('saved')"><span class="ico">♡</span> Saved</button>
+   <button class="navitem" data-page="profile" onclick="showPage('profile')"><span class="ico">☺</span> Profile</button>
+   <button class="navitem" data-page="auth" onclick="showPage(currentUser?'profile':'auth')"><span class="ico">⇥</span> Account</button>
+   <button class="primary" style="width:100%;margin-top:12px" onclick="openPostModal()">＋ Create post</button>
   </div>
-  <div class="tabs" style="margin-top:13px">
-   <button id="searchPostsTab" class="tab active" onclick="setSearchMode('posts')">Posts</button>
-   <button id="searchPeopleTab" class="tab" onclick="setSearchMode('people')">People</button>
-  </div>
-  <div id="searchResults"><div class="empty">Search the community.</div></div>
- </div>
-</section>
-
-<section id="postPage" class="hidden">
- <div class="panel">
-  <h2 class="heading">Share a post</h2>
-  <div id="postNotice" class="notice">Log in to upload photos and videos.</div>
-  <div class="field"><label>Photo or video</label><input id="postFile" type="file" accept="image/*,video/*"></div>
-  <div class="field"><label>Caption</label><textarea id="postCaption" maxlength="2000" placeholder="Write something…"></textarea></div>
-  <button id="publishButton" class="btn" onclick="publishPost()">Publish</button>
- </div>
-</section>
-
-<section id="inboxPage" class="hidden">
- <div class="row between">
-  <h2 class="heading">Messages</h2>
-  <button class="btn sm" onclick="newDirect()">＋ New</button>
- </div>
- <div class="panel">
-  <button class="btn light" onclick="newGroup()">＋ Create group</button>
-  <div id="inboxList" class="inbox-list" style="margin-top:14px"></div>
- </div>
- <div id="chatPanel" class="panel chat-panel hidden">
-  <div id="chatHead" class="chat-head"></div>
-  <div id="chatMessages" class="chat-messages"></div>
-  <div class="chat-compose">
-   <div id="replyBar" class="reply-bar hidden">
-    <span id="replyLabel">Replying…</span>
-    <button class="iconbtn" onclick="cancelReply()">×</button>
+ </aside>
+ <main class="feedcol" id="main">
+  <section id="homePage">
+   <div class="panel stories"><div class="story-row" id="storyRow"><div class="empty">Loading stories…</div></div></div>
+   <div class="panel composer">
+    <div class="composer-head"><div class="avatar" id="composerAvatar">M</div><b id="composerPrompt">Share something with everyone</b></div>
+    <textarea id="quickCaption" placeholder="Write a caption…"></textarea>
+    <div class="composer-actions"><span class="small muted">Photos and videos welcome</span><button class="primary" onclick="openPostModal()">Create post</button></div>
    </div>
-   <div class="compose-row">
-    <button class="attach" onclick="$('chatFile').click()">＋</button>
-    <input id="chatText" placeholder="Write a message…" onkeydown="if(event.key==='Enter')sendMessage()">
-    <button class="btn sm" onclick="sendMessage()">Send</button>
-   </div>
-   <input id="chatFile" type="file" accept="image/*,video/*" class="hidden" onchange="sendChatMedia(this)">
-   <div class="chat-tools">
-    <button class="btn sm light" onclick="toggleStickers()">☺ Stickers</button>
-    <button class="btn sm light" onclick="createStickerPack()">＋ New sticker pack</button>
-   </div>
-   <div id="stickerPicker" class="sticker-picker hidden"></div>
-  </div>
- </div>
-</section>
-
-<section id="profilePage" class="hidden">
- <div id="profileContent" class="panel"><div class="empty">Loading profile…</div></div>
-</section>
-
-</main>
-
-<aside class="sidebar">
- <div class="panel">
-  <h3 class="heading">Your space</h3>
-  <p class="muted">Share moments, discover people and chat with your community.</p>
-  <button class="btn light" style="width:100%" onclick="go('profile')">My profile</button>
-  <button class="btn light" style="width:100%;margin-top:8px" onclick="go('inbox')">Messages</button>
-  <button class="btn light" style="width:100%;margin-top:8px" onclick="go('explore')">Explore</button>
- </div>
-</aside>
+   <div id="feedGrid"><div class="empty">Loading posts…</div></div>
+  </section>
+  <section id="searchPage" class="hidden page">
+   <div class="panel rightbox"><h2 class="section-title">Search MAHI BABY</h2><div class="searchbox"><input id="searchInput" placeholder="Search people by name or username…" oninput="debouncedSearch()"><button class="primary" onclick="searchUsers()">Search</button></div><div id="searchResults"></div></div>
+  </section>
+  <section id="profilePage" class="hidden page"><div id="profileContent"></div></section>
+  <section id="messagesPage" class="hidden page"><div class="panel chat-layout"><div class="chat-list"><div style="display:flex;justify-content:space-between;align-items:center"><b>Messages</b><button class="secondary" onclick="newChat()">＋ New</button></div><div id="chatList"></div></div><div class="chat-window"><div class="chat-head" id="chatHead">Choose a conversation</div><div class="messages" id="messageList"><div class="empty">Select a chat to start messaging</div></div><div class="chat-compose"><input id="messageInput" placeholder="Write a message…" onkeydown="if(event.key==='Enter')sendMessage()"><button class="primary" onclick="sendMessage()">Send</button></div></div></div></section>
+  <section id="savedPage" class="hidden page"><h2 class="section-title">Saved posts</h2><div id="savedGrid"></div></section>
+  <section id="authPage" class="hidden page"><div class="panel form-card" id="authCard"></div></section>
+ </main>
+ <aside class="rightbar">
+  <div class="panel rightbox"><h3 class="section-title">Find people</h3><div class="searchbox"><input id="sideSearch" placeholder="Search users…" onkeydown="if(event.key==='Enter'){showPage('search');$('searchInput').value=this.value;searchUsers()}"><button class="secondary" onclick="showPage('search');$('searchInput').value=$('sideSearch').value;searchUsers()">Go</button></div><p class="small muted">Discover people and open their profiles.</p></div>
+  <div class="panel rightbox"><b>MAHI BABY</b><p class="small muted">A place to share moments, stories and conversations.</p><div class="tiny muted">Community • Connection • Creativity</div></div>
+ </aside>
 </div>
-
-<nav class="bottom-nav">
- <button onclick="go('home')">⌂<br>Home</button>
- <button onclick="go('explore')">⌕<br>Explore</button>
- <button onclick="go('post')">＋<br>Post</button>
- <button onclick="go('inbox')">✉<br>Inbox</button>
- <button onclick="go('profile')">◉<br>Profile</button>
+<nav class="mobile-nav">
+ <button onclick="showPage('home')">⌂</button><button onclick="showPage('search')">⌕</button><button onclick="openPostModal()">＋</button><button onclick="showPage('messages')">✉</button><button onclick="showPage(currentUser?'profile':'auth')">☺</button>
 </nav>
-
-<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()">
- <div class="modal-card">
-  <div class="modal-head"><h3 id="modalTitle">Welcome</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
-  <div id="modalBody"></div>
- </div>
-</div>
-
-<div id="viewer" class="viewer hidden" onclick="if(event.target===this)closeViewer()">
- <button onclick="closeViewer()">×</button><div id="viewerContent"></div>
-</div>
-
-<div id="storyViewer" class="story-viewer hidden" onclick="if(event.target===this)closeStoryViewer()">
- <div class="story-card">
-  <div class="story-top">
-   <div id="storyOwner"></div>
-   <button class="iconbtn" style="color:white" onclick="closeStoryViewer()">×</button>
-  </div>
-  <div id="storyMedia"></div>
-  <div id="storyBottom" class="story-bottom"></div>
- </div>
-</div>
-
+<div id="modalRoot"></div><div id="toastRoot"></div><div id="storyRoot"></div>
 <script>
-"use strict";
-
-/* CONFIG — KEEP YOUR EXISTING PROJECT */
+'use strict';
 const SUPABASE_URL="https://jhvmqedhxkahjroyquty.supabase.co";
-const SUPABASE_KEY="sb_publishable_ItB77qS23ODZE5xlTCs5Xw_7AFljOyX";
+const SUPABASE_KEY="sb_publishable_ItB77qS23ODZE5xlTCsX5w_7AFljOyX";
 const BUCKET="Mahi baby";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let currentUser=null,currentProfile=null,currentChat=null;
-let currentChatKind="direct",currentChatTitle="";
-let myConversations=[],profileCache={},feedPosts=[];
-let stickerPacks=[],selectedPack=null,chatRefresh=null;
-let searchMode="posts",groupMembers=[],viewedStories=new Set();
-let feedRequest=0,messageRequest=0,profileRequest=0;
-let currentStory=null,replyTarget=null;
-let currentPage="home";
-
 const $=id=>document.getElementById(id);
-
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-
-const fallbackAvatar="data:image/svg+xml,"+encodeURIComponent(
- '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f2e8ec"/><circle cx="50" cy="37" r="19" fill="#c78391"/><path d="M15 100c2-25 16-38 35-38s33 13 35 38" fill="#59384f"/></svg>'
-);
-
-function toast(msg){alert(msg)}
-function showModal(title,html){
- $("modalTitle").textContent=title;
- $("modalBody").innerHTML=html;
- $("modal").classList.remove("hidden");
+let db=null,currentUser=null,currentProfile=null,feedPosts=[],activeChat=null,chatMessages=[];
+let profileCache={},signedCache={},feedRequest=0,searchTimer=null,storyItems=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials=s=>(String(s||'M').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'M');
+function toast(msg){$('toastRoot').innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$('toastRoot').innerHTML='',2800)}
+function fallbackAvatar(name){return `<span class="avatar">${esc(initials(name))}</span>`}
+function avatarHTML(profile,size=''){const url=profile?.avatar_url;return url?`<img class="avatar ${size}" src="${esc(url)}" alt="" onerror="this.outerHTML='${fallbackAvatar(profile.display_name||profile.username).replace(/'/g,"&#39;")}'">`:`<span class="avatar ${size}">${esc(initials(profile?.display_name||profile?.username))}</span>`}
+function showPage(page){
+ const pages=['home','search','profile','messages','saved','auth'];
+ pages.forEach(p=>{const el=$(p+'Page');if(el)el.classList.toggle('hidden',p!==page)});
+ document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ if(page==='profile'){if(currentUser)openProfile(currentUser.id);else showPage('auth')}
+ if(page==='messages')loadChats();
+ if(page==='saved')loadSaved();
+ if(page==='auth')renderAuth();
+ window.scrollTo({top:0,behavior:'smooth'});
 }
-function closeModal(){$("modal").classList.add("hidden")}
-
-function setBusy(button,busy,label){
- if(!button)return;
- if(busy){
-  button.dataset.oldText=button.textContent;
-  button.disabled=true;
-  button.textContent=label||"Please wait…";
- }else{
-  button.disabled=false;
-  if(button.dataset.oldText)button.textContent=button.dataset.oldText;
- }
+async function safe(promise,ms=12000){
+ let timer;try{return await Promise.race([promise,new Promise((_,rej)=>timer=setTimeout(()=>rej(new Error('Request timed out. Check internet and Supabase access.')),ms))])}finally{clearTimeout(timer)}
 }
-
 async function signed(path){
- if(!path)return null;
- const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
- if(error){console.warn("Storage URL:",error.message);return null}
- return data?.signedUrl||null;
+ if(!path)return null;if(signedCache[path]&&signedCache[path].until>Date.now())return signedCache[path].url;
+ try{const {data,error}=await safe(db.storage.from(BUCKET).createSignedUrl(path,3600));if(error)throw error;
+ const url=data?.signedUrl||null;signedCache[path]={url,until:Date.now()+3300000};return url
+ }catch(e){console.warn('Storage URL:',e.message);return null}
 }
-
-async function uploadFile(file,folder){
- if(!currentUser)throw Error("Please log in first.");
- const ext=(file.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"").toLowerCase();
- const path=`${currentUser.id}/${folder}/${crypto.randomUUID()}.${ext}`;
- const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||undefined});
- if(error)throw error;
- return path;
-}
-
 async function getProfile(id){
- if(!id)return {display_name:"Member",username:"member"};
- if(profileCache[id])return profileCache[id];
- const {data,error}=await db.from("profiles").select("*").eq("user_id",id).maybeSingle();
- if(error)console.warn("Profile:",error.message);
- const p=data||{user_id:id,display_name:"Member",username:"",bio:"",avatar_path:null};
- if(p.avatar_path)p.avatar_url=await signed(p.avatar_path);
- profileCache[id]=p;
- return p;
+ if(!id)return null;if(profileCache[id])return profileCache[id];
+ try{const {data,error}=await safe(db.from('profiles').select('*').eq('user_id',id).maybeSingle());if(error)throw error;
+ const p=data||{user_id:id,display_name:'Member',username:'member'};p.avatar_url=await signed(p.avatar_path);profileCache[id]=p;return p
+ }catch(e){console.warn('Profile:',e.message);return {user_id:id,display_name:'Member',username:'member',avatar_url:null}}
 }
-
-function invalidateProfile(id){delete profileCache[id]}
-function avatar(p,size=""){
- return `<img class="avatar ${size}" src="${esc(p?.avatar_url||fallbackAvatar)}" alt="Profile picture">`;
-}
-function profileButton(id,p,size=""){
- return `<button class="avatar-button" onclick="openProfile('${esc(id)}')">${avatar(p,size)}</button>`;
-}
-function nameButton(id,name){
- return `<b class="click-name" onclick="openProfile('${esc(id)}')">${esc(name||"Member")}</b>`;
-}
-
-function openViewer(url,type="image"){
- if(!url)return;
- $("viewerContent").innerHTML=type==="video"
-  ?`<video controls autoplay playsinline src="${esc(url)}"></video>`
-  :`<img src="${esc(url)}" alt="Photo">`;
- $("viewer").classList.remove("hidden");
-}
-function closeViewer(){
- $("viewer").classList.add("hidden");
- $("viewerContent").innerHTML="";
-}
-
-function go(page){
- currentPage=page;
- ["home","explore","post","inbox","profile"].forEach(x=>{
-  $(x+"Page").classList.toggle("hidden",x!==page);
- });
- if(page==="home"){loadFeed();loadStories()}
- if(page==="explore")setTimeout(()=>$("searchInput").focus(),50);
- if(page==="inbox")loadInbox();
- if(page==="profile"){
-  if(currentUser)openProfile(currentUser.id);
-  else $("profileContent").innerHTML='<div class="empty">Log in to view your profile.</div>';
- }
- if(page==="post")$("postNotice").textContent=currentUser?"Choose a photo or video to publish.":"Log in to upload photos and videos.";
-}
-
-/* AUTH */
+function goProfile(id){if(id)openProfile(id)}
 async function refreshAuth(){
- const {data,error}=await db.auth.getSession();
- if(error)console.warn(error);
- currentUser=data.session?.user||null;
- $("authButton").textContent=currentUser?"Log out":"Log in";
- $("postNotice").textContent=currentUser?"Choose a photo or video to publish.":"Log in to upload photos and videos.";
- currentProfile=currentUser?await getProfile(currentUser.id):null;
+ const {data,error}=await safe(db.auth.getSession());if(error)throw error;
+ currentUser=data.session?.user||null;currentProfile=currentUser?await getProfile(currentUser.id):null;
+ $('authTop').textContent=currentUser?'☺':'⇥';$('composerAvatar').textContent=currentProfile?initials(currentProfile.display_name):'M';
+ $('composerPrompt').textContent=currentUser?'Share something with everyone':'Sign in to create a post';
 }
-
-function openAuth(){
- if(currentUser){
-  if(confirm("Log out of MAHI BABY?"))logoutUser();
-  return;
- }
- showModal("Welcome back",`
-  <div class="tabs">
-   <button class="tab active" onclick="authMode('login',this)">Log in</button>
-   <button class="tab" onclick="authMode('signup',this)">Sign up</button>
-  </div>
-  <div id="authFields">
-   <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email"></div>
-   <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password"></div>
-   <button class="btn" style="width:100%" onclick="submitAuth('login')">Continue</button>
-   <button class="btn line" style="width:100%;margin-top:8px" onclick="resetPassword()">Forgot password?</button>
-  </div>`);
-}
-
-function authMode(mode,btn){
- document.querySelectorAll("#modalBody .tab").forEach(x=>x.classList.remove("active"));
- btn.classList.add("active");
- $("authFields").innerHTML=`
-  <div class="field"><label>Email</label><input id="authEmail" type="email"></div>
-  ${mode==="signup"?'<div class="field"><label>Username</label><input id="authUsername" maxlength="30"></div>':''}
-  <div class="field"><label>Password</label><input id="authPassword" type="password"></div>
-  <button class="btn" style="width:100%" onclick="submitAuth('${mode}')">${mode==="login"?"Log in":"Create account"}</button>`;
-}
-
-async function submitAuth(mode){
- const email=$("authEmail").value.trim();
- const password=$("authPassword").value;
- if(!email||!password)return toast("Enter email and password.");
- if(password.length<6)return toast("Password must contain at least 6 characters.");
- let result;
- if(mode==="login")result=await db.auth.signInWithPassword({email,password});
- else{
-  const username=$("authUsername").value.trim().replace(/^@/,"");
-  if(!username)return toast("Enter a username.");
-  if(!/^[a-zA-Z0-9_.]{3,30}$/.test(username))return toast("Username must be 3–30 characters.");
-  result=await db.auth.signUp({email,password,options:{data:{username}}});
- }
- if(result.error)return toast(result.error.message);
- if(mode==="signup"&&!result.data.session){
-  closeModal();return toast("Account created. Check your email to confirm it.");
- }
- closeModal();
- await refreshAuth();
- await Promise.all([loadFeed(),loadStories()]);
- toast("Welcome to MAHI BABY.");
-}
-
-async function logoutUser(){
- const {error}=await db.auth.signOut();
- if(error)return toast(error.message);
- currentUser=null;currentProfile=null;profileCache={};
- viewedStories.clear();replyTarget=null;
- if(chatRefresh)clearInterval(chatRefresh);
- currentChat=null;
- closeModal();closeChat();
- await refreshAuth();
- await Promise.all([loadFeed(),loadStories()]);
- $("inboxList").innerHTML='<div class="empty">Log in to use messages.</div>';
- go("home");
-}
-
-async function resetPassword(){
- const email=$("authEmail").value.trim();
- if(!email)return toast("Enter your email first.");
- const {error}=await db.auth.resetPasswordForEmail(email);
- toast(error?.message||"Password reset email sent.");
-}
-
-/* FEED */
 async function loadFeed(){
- const request=++feedRequest;
- const box=$("feedGrid");
- box.innerHTML='<div class="empty">Loading posts…</div>';
- const {data,error}=await db.from("photo_posts").select("*").order("created_at",{ascending:false}).limit(80);
- if(request!==feedRequest)return;
- if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
- feedPosts=data||[];
- if(!feedPosts.length){box.innerHTML='<div class="empty">No posts yet. Be the first to share something.</div>';return}
- const html=await Promise.all(feedPosts.map(renderPost));
- if(request!==feedRequest)return;
- box.innerHTML=html.join("");
+ const request=++feedRequest,box=$('feedGrid');box.innerHTML='<div class="empty">Loading posts…</div>';
+ try{
+  const {data,error}=await safe(db.from('photo_posts').select('*').order('created_at',{ascending:false}).limit(80));
+  if(request!==feedRequest)return;if(error)throw error;
+  feedPosts=data||[];
+  if(!feedPosts.length){box.innerHTML='<div class="panel empty">No posts yet. Be the first to share something.</div>';return}
+  const cards=await Promise.all(feedPosts.map(async p=>{try{return await renderPost(p)}catch(e){console.error('Post render:',p.id,e);return `<article class="panel post"><div class="post-caption">This post could not be displayed. ${esc(e.message)}</div></article>`}}));
+  if(request===feedRequest)box.innerHTML=cards.join('');
+ }catch(e){if(request===feedRequest)box.innerHTML=`<div class="panel empty"><b>Feed could not load</b><p>${esc(e.message||'Unknown error')}</p><button class="secondary" onclick="loadFeed()">Try again</button></div>`}
 }
-
 async function renderPost(post){
- const [p,url,likesResult,commentsResult]=await Promise.all([
+ const [p,url,likeRes,commentRes]=await Promise.all([
   getProfile(post.user_id),signed(post.storage_path),
-  db.from("photo_likes").select("*",{count:"exact",head:true}).eq("post_id",post.id),
-  db.from("photo_comments").select("*",{count:"exact",head:true}).eq("post_id",post.id)
+  safe(db.from('photo_likes').select('id',{count:'exact',head:true}).eq('post_id',post.id)).catch(()=>({count:0})),
+  safe(db.from('photo_comments').select('id',{count:'exact',head:true}).eq('post_id',post.id)).catch(()=>({count:0}))
  ]);
  let liked=false,saved=false;
- if(currentUser){
-  const [l,s]=await Promise.all([
-   db.from("photo_likes").select("id").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle(),
-   db.from("photo_saves").select("id").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()
-  ]);
-  liked=!!l.data;saved=!!s.data;
- }
- const media=post.media_type==="video"
-  ?`<video class="post-media" controls playsinline preload="metadata" src="${esc(url||"")}"></video>`
-  :`<img class="post-media" loading="lazy" src="${esc(url||"")}" onclick="openViewer('${esc(url||"")}')">`;
- return `<article class="panel post" data-post-id="${esc(post.id)}">
-  <div class="post-head row">
-   ${profileButton(post.user_id,p)}
-   <div style="flex:1;min-width:0">
-    ${nameButton(post.user_id,p.display_name||p.username)}
-    <div class="muted click-name" onclick="openProfile('${esc(post.user_id)}')">@${esc(p.username||"member")}</div>
-   </div>
-   <span class="muted">${new Date(post.created_at).toLocaleDateString()}</span>
-  </div>
-  ${media}
-  ${post.caption?`<div class="post-caption">${esc(post.caption)}</div>`:""}
-  <div class="post-actions">
-   <button id="like-${esc(post.id)}" onclick="toggleLike('${esc(post.id)}')">${liked?"♥":"♡"} <span id="like-count-${esc(post.id)}">${likesResult.count||0}</span> Likes</button>
-   <button id="comments-${esc(post.id)}" onclick="openComments('${esc(post.id)}')">Comments <span id="comment-count-${esc(post.id)}">${commentsResult.count||0}</span></button>
-   <button id="save-${esc(post.id)}" onclick="toggleSave('${esc(post.id)}')">${saved?"★ Saved":"☆ Save"}</button>
-   <button onclick="sharePost('${esc(post.id)}')">↗ Share</button>
-  </div>
- </article>`;
+ if(currentUser){const [l,s]=await Promise.all([
+  safe(db.from('photo_likes').select('id').eq('post_id',post.id).eq('user_id',currentUser.id).maybeSingle()).catch(()=>({data:null})),
+  safe(db.from('photo_saves').select('id').eq('post_id',post.id).eq('user_id',currentUser.id).maybeSingle()).catch(()=>({data:null}))
+ ]);liked=!!l.data;saved=!!s.data}
+ const media=url?(post.media_type==='video'?`<video class="post-media" src="${esc(url)}" controls playsinline></video>`:`<img class="post-media" src="${esc(url)}" alt="Post" loading="lazy">`):`<div class="empty">Media unavailable</div>`;
+ const date=post.created_at?new Date(post.created_at).toLocaleString():'';
+ return `<article class="panel post" id="post-${esc(post.id)}">
+ <div class="post-head">${avatarHTML(p,'sm')}<div><div class="user-link" onclick="goProfile('${esc(post.user_id)}')">${esc(p.display_name||'Member')}</div><div class="tiny muted" onclick="goProfile('${esc(post.user_id)}')">@${esc(p.username||'member')} · ${esc(date)}</div></div><button class="icon-btn post-menu" onclick="sharePost('${esc(post.id)}')" title="Share">↗</button></div>
+ ${media}${post.caption?`<div class="post-caption">${esc(post.caption)}</div>`:''}
+ <div class="post-actions"><button class="action ${liked?'active':''}" onclick="toggleLike('${esc(post.id)}',this)">${liked?'♥':'♡'}</button><span class="action-label" id="likes-${esc(post.id)}">${likeRes.count||0} likes</span><button class="action" onclick="focusComment('${esc(post.id)}')">▢</button><span class="action-label">${commentRes.count||0} comments</span><button class="action" style="margin-left:auto" onclick="toggleSave('${esc(post.id)}',this)">${saved?'🔖':'♧'}</button></div>
+ <div class="post-meta">Post · Public</div><div class="comments"><div class="comment-list" id="comments-${esc(post.id)}"></div><div class="comment-form"><input id="commentInput-${esc(post.id)}" placeholder="${currentUser?'Add a comment…':'Sign in to comment'}" onkeydown="if(event.key==='Enter')addComment('${esc(post.id)}')"><button onclick="addComment('${esc(post.id)}')">Post</button></div></div>
+ </article>`
 }
-
-/* LIKE AND SAVE: LOCAL UPDATE ONLY */
-async function toggleLike(postId){
- if(!currentUser)return openAuth();
- const btn=$("like-"+postId);
- if(!btn||btn.disabled)return;
- btn.disabled=true;
- try{
-  const {data,error}=await db.from("photo_likes").select("id").eq("post_id",postId).eq("user_id",currentUser.id).maybeSingle();
-  if(error)throw error;
-  const result=data
-   ?await db.from("photo_likes").delete().eq("id",data.id)
-   :await db.from("photo_likes").insert({post_id:postId,user_id:currentUser.id});
-  if(result.error)throw result.error;
-  const {count,error:ce}=await db.from("photo_likes").select("*",{count:"exact",head:true}).eq("post_id",postId);
-  if(ce)throw ce;
-  btn.innerHTML=(data?"♡ ":"♥ ")+`<span id="like-count-${esc(postId)}">${count||0}</span> Likes`;
- }catch(e){toast("Like failed: "+e.message)}
- finally{btn.disabled=false}
+async function toggleLike(id,btn){
+ if(!currentUser)return toast('Please sign in first');
+ btn.disabled=true;try{
+  const {data}=await db.from('photo_likes').select('id').eq('post_id',id).eq('user_id',currentUser.id).maybeSingle();
+  if(data){const {error}=await db.from('photo_likes').delete().eq('id',data.id);if(error)throw error;btn.textContent='♡';btn.classList.remove('active');}
+  else{const {error}=await db.from('photo_likes').insert({post_id:id,user_id:currentUser.id});if(error)throw error;btn.textContent='♥';btn.classList.add('active')}
+  const {count,error}=await db.from('photo_likes').select('id',{count:'exact',head:true}).eq('post_id',id);if(error)throw error;$('likes-'+id).textContent=(count||0)+' likes';
+ }catch(e){toast(e.message)}finally{btn.disabled=false}
 }
-
-async function toggleSave(postId){
- if(!currentUser)return openAuth();
- const btn=$("save-"+postId);
- if(!btn||btn.disabled)return;
- btn.disabled=true;
- try{
-  const {data,error}=await db.from("photo_saves").select("id").eq("post_id",postId).eq("user_id",currentUser.id).maybeSingle();
-  if(error)throw error;
-  const result=data
-   ?await db.from("photo_saves").delete().eq("id",data.id)
-   :await db.from("photo_saves").insert({post_id:postId,user_id:currentUser.id});
-  if(result.error)throw result.error;
-  btn.textContent=data?"☆ Save":"★ Saved";
- }catch(e){toast("Save failed: "+e.message)}
- finally{btn.disabled=false}
+async function toggleSave(id,btn){
+ if(!currentUser)return toast('Please sign in first');btn.disabled=true;
+ try{const {data}=await db.from('photo_saves').select('id').eq('post_id',id).eq('user_id',currentUser.id).maybeSingle();
+ if(data){const {error}=await db.from('photo_saves').delete().eq('id',data.id);if(error)throw error;btn.textContent='♧'}
+ else{const {error}=await db.from('photo_saves').insert({post_id:id,user_id:currentUser.id});if(error)throw error;btn.textContent='🔖'}
+ }catch(e){toast(e.message)}finally{btn.disabled=false}
 }
-
-/* COMMENTS */
-async function openComments(postId){
- const {data,error}=await db.from("photo_comments").select("*").eq("post_id",postId).order("created_at");
- if(error)return toast(error.message);
- const rows=await Promise.all((data||[]).map(async c=>{
-  const p=await getProfile(c.user_id);
-  return `<div class="row" style="align-items:flex-start;margin:12px 0">
-   ${profileButton(c.user_id,p,"small")}
-   <div>${nameButton(c.user_id,p.display_name||p.username)}
-    <div style="font-size:13px;white-space:pre-wrap">${esc(c.content)}</div>
-   </div>
-  </div>`;
- }));
- showModal("Comments",`${rows.join("")||'<p class="muted">No comments yet.</p>'}
-  <div class="field"><textarea id="commentText" placeholder="Write a comment…"></textarea></div>
-  <button id="commentSendButton" class="btn" onclick="addComment('${esc(postId)}')">Comment</button>`);
+function focusComment(id){const el=$('commentInput-'+id);el?.focus();el?.scrollIntoView({behavior:'smooth',block:'center'})}
+async function addComment(id){
+ if(!currentUser)return toast('Please sign in to comment');const input=$('commentInput-'+id),content=input.value.trim();if(!content)return;
+ input.disabled=true;try{const {error}=await db.from('photo_comments').insert({post_id:id,user_id:currentUser.id,content});if(error)throw error;input.value='';toast('Comment posted');await loadComments(id)}catch(e){toast(e.message)}finally{input.disabled=false}
 }
-
-async function addComment(postId){
- if(!currentUser)return openAuth();
- const content=$("commentText")?.value.trim();
- if(!content)return toast("Write a comment first.");
- const btn=$("commentSendButton");setBusy(btn,true,"Posting…");
- try{
-  const {error}=await db.from("photo_comments").insert({post_id:postId,user_id:currentUser.id,content});
-  if(error)throw error;
-  const {count}=await db.from("photo_comments").select("*",{count:"exact",head:true}).eq("post_id",postId);
-  const counter=$("comment-count-"+postId);
-  if(counter)counter.textContent=count||0;
-  await openComments(postId);
- }catch(e){toast("Comment failed: "+e.message)}
+async function loadComments(id){
+ const box=$('comments-'+id);if(!box)return;box.innerHTML='<span class="small muted">Loading comments…</span>';
+ try{const {data,error}=await db.from('photo_comments').select('*').eq('post_id',id).order('created_at',{ascending:true}).limit(30);if(error)throw error;
+ const rows=await Promise.all((data||[]).map(async c=>{const p=await getProfile(c.user_id);return `<div class="comment"><b class="user-link" onclick="goProfile('${esc(c.user_id)}')">${esc(p.display_name||'Member')}</b> ${esc(c.content)}</div>`}));
+ box.innerHTML=rows.join('')||'<span class="small muted">No comments yet.</span>'
+ }catch(e){box.innerHTML=`<span class="small muted">${esc(e.message)}</span>`}
 }
-
-/* POST SHARING */
-async function sharePost(postId){
- if(!currentUser)return openAuth();
- const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUser.id);
- if(error)return toast(error.message);
- const ids=[...new Set((members||[]).map(x=>x.conversation_id))];
- if(!ids.length)return toast("Start a chat first.");
- const {data:convs,error:e}=await db.from("conversations").select("*").in("id",ids);
- if(e)return toast(e.message);
- const rows=await Promise.all((convs||[]).map(async c=>{
-  let title=c.title||"Group";
-  if(c.kind==="direct"){
-   const other=c.direct_user_a===currentUser.id?c.direct_user_b:c.direct_user_a;
-   const p=await getProfile(other);title=p.display_name||p.username||"Member";
-  }
-  return `<button class="person" style="width:100%;text-align:left" onclick="sendSharedPost('${esc(c.id)}','${esc(postId)}')">
-   <span class="avatar" style="display:grid;place-items:center">✉</span>
-   <span class="person-info"><strong>${esc(title)}</strong><small>${c.kind==="group"?"Group chat":"Personal chat"}</small></span>
-   <span>Send ↗</span>
-  </button>`;
- }));
- showModal("Share post in chat",`<p class="muted">Choose a conversation to share this post.</p><div class="person-list">${rows.join("")}</div>`);
+async function openPostModal(){
+ if(!currentUser){showPage('auth');return toast('Sign in to create a post')}
+ $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Create a post</h3><button class="close" onclick="closeModal()">×</button></div><label>Photo or video</label><input class="field" type="file" id="postFile" accept="image/*,video/*"><label>Caption</label><textarea class="field" id="postCaption" rows="4" placeholder="Write something…"></textarea><button class="primary" id="publishBtn" style="width:100%;margin-top:14px" onclick="publishPost()">Publish</button></div></div>`
 }
-
-async function sendSharedPost(chatId,postId){
- if(!currentUser)return openAuth();
- try{
-  const {error}=await db.from("messages").insert({
-   conversation_id:chatId,sender_id:currentUser.id,
-   content:"Shared a post",message_type:"post_share",shared_post_id:postId
-  });
-  if(error)throw error;
-  closeModal();go("inbox");await loadInbox();await openChat(chatId);
-  toast("Post shared in chat.");
- }catch(e){toast("Share failed: "+e.message)}
-}
-
-/* SEARCH */
-function setSearchMode(mode){
- searchMode=mode;
- $("searchPostsTab").classList.toggle("active",mode==="posts");
- $("searchPeopleTab").classList.toggle("active",mode==="people");
- searchAll();
-}
-
-async function searchAll(){
- const term=$("searchInput").value.trim();
- if(!term)return toast("Enter something to search.");
- const box=$("searchResults");box.innerHTML='<div class="empty">Searching…</div>';
- if(searchMode==="posts"){
-  const {data,error}=await db.from("photo_posts").select("*").ilike("caption",`%${term}%`).order("created_at",{ascending:false}).limit(50);
-  if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
-  if(!data?.length){box.innerHTML='<div class="empty">No matching posts found.</div>';return}
-  const html=await Promise.all(data.map(renderPost));
-  box.innerHTML=`<div class="feed">${html.join("")}</div>`;return;
- }
- const safeTerm=term.replace(/[(),]/g," ").trim();
- const {data,error}=await db.from("profiles").select("*")
-  .or(`username.ilike.%${safeTerm}%,display_name.ilike.%${safeTerm}%`).limit(30);
- if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
- const html=await Promise.all((data||[]).map(async p=>{
-  const full=await getProfile(p.user_id);
-  return `<div class="person" onclick="openProfile('${esc(p.user_id)}')">
-   ${avatar(full)}
-   <div class="person-info"><strong>${esc(full.display_name||"Member")}</strong><small>@${esc(full.username||"member")}</small></div>
-   <button class="btn sm light" onclick="event.stopPropagation();startDirect('${esc(p.user_id)}')">Message</button>
-  </div>`;
- }));
- box.innerHTML=html.join("")||'<div class="empty">No users found.</div>';
-}
-
-/* PROFILES */
-async function openProfile(userId){
- if(!userId)return;
- go("profile");
- const req=++profileRequest;
- $("profileContent").innerHTML='<div class="empty">Loading profile…</div>';
- const p=await getProfile(userId);
- const {data:posts,error}=await db.from("photo_posts").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(60);
- if(req!==profileRequest)return;
- if(error){$("profileContent").innerHTML=esc(error.message);return}
- const urls=await Promise.all((posts||[]).map(x=>signed(x.storage_path)));
- if(req!==profileRequest)return;
- const isMe=currentUser?.id===userId;
- $("profileContent").innerHTML=`
-  <div class="profile-head">
-   ${avatar(p,"large")}
-   <div style="flex:1;min-width:180px">
-    <h2 style="margin:0">${esc(p.display_name||"Member")}</h2>
-    <div class="muted">@${esc(p.username||"member")}</div>
-    <p style="margin:8px 0">${esc(p.bio||"No bio yet.")}</p>
-    ${p.website?`<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website)}</a>`:""}
-   </div>
-   ${isMe?'<button class="btn light" onclick="editProfile()">Edit profile</button>':
-    `<button class="btn" onclick="startDirect('${esc(userId)}')">Message</button>`}
-  </div>
-  <div class="profile-stats"><span><b>${(posts||[]).length}</b> Posts</span></div>
-  <div class="profile-grid">${(posts||[]).map((x,i)=>x.media_type==="video"
-   ?`<video src="${esc(urls[i]||"")}" onclick="openViewer('${esc(urls[i]||"")}','video')"></video>`
-   :`<img src="${esc(urls[i]||"")}" onclick="openViewer('${esc(urls[i]||"')}')">`).join("")}</div>`;
-}
-
-function editProfile(){
- if(!currentUser)return openAuth();
- const p=currentProfile||{};
- showModal("Edit profile",`
-  <div class="field"><label>Display name</label><input id="editName" value="${esc(p.display_name||"")}"></div>
-  <div class="field"><label>Username</label><input id="editUsername" value="${esc(p.username||"")}"></div>
-  <div class="field"><label>Bio</label><textarea id="editBio">${esc(p.bio||"")}</textarea></div>
-  <div class="field"><label>Website</label><input id="editWebsite" value="${esc(p.website||"")}"></div>
-  <div class="field"><label>Change profile picture</label><input id="editAvatar" type="file" accept="image/*"></div>
-  <button class="btn" onclick="saveProfile()">Save changes</button>`);
-}
-
-async function saveProfile(){
- try{
-  const username=$("editUsername").value.trim().replace(/^@/,"");
-  if(username&&!/^[a-zA-Z0-9_.]{3,30}$/.test(username))return toast("Username must be 3–30 characters.");
-  const updates={
-   user_id:currentUser.id,display_name:$("editName").value.trim(),username,
-   bio:$("editBio").value.trim(),website:$("editWebsite").value.trim(),
-   updated_at:new Date().toISOString()
-  };
-  const file=$("editAvatar").files[0];
-  if(file){
-   if(!file.type.startsWith("image/"))return toast("Choose an image.");
-   updates.avatar_path=await uploadFile(file,"avatars");
-  }
-  const {error}=await db.from("profiles").upsert(updates,{onConflict:"user_id"});
-  if(error)throw error;
-  invalidateProfile(currentUser.id);currentProfile=await getProfile(currentUser.id);
-  closeModal();toast("Profile updated.");openProfile(currentUser.id);
- }catch(e){toast("Profile update failed: "+e.message)}
-}
-
-/* STORIES AND VIEWERS */
-async function loadStories(){
- const box=$("stories");
- const {data,error}=await db.from("stories").select("*")
-  .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(40);
- if(error){box.innerHTML='<span class="muted">Stories are not configured yet.</span>';return}
- const html=await Promise.all((data||[]).map(async s=>{
-  const p=await getProfile(s.user_id);
-  return `<div class="story" onclick="openStory('${esc(s.id)}')">
-   ${avatar(p)}
-   <small>${esc(p.username||p.display_name||"Member")}</small>
-  </div>`;
- }));
- box.innerHTML=`<div class="story" onclick="uploadStory()">
-  <div style="width:55px;height:55px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--plum);font-size:24px">＋</div>
-  <small>Your story</small>
- </div>`+html.join("");
-}
-
-async function openStory(storyId){
- const {data:s,error}=await db.from("stories").select("*").eq("id",storyId).maybeSingle();
- if(error||!s)return toast(error?.message||"Story not found.");
- if(new Date(s.expires_at).getTime()<Date.now())return toast("This story has expired.");
- currentStory=s;
- const p=await getProfile(s.user_id);
- const url=await signed(s.storage_path);
- $("storyOwner").innerHTML=`<div class="row">${avatar(p,"small")}<div><b>${esc(p.display_name||p.username||"Member")}</b><div style="font-size:10px;color:#ddd">@${esc(p.username||"member")}</div></div></div>`;
- $("storyMedia").innerHTML=s.media_type==="video"
-  ?`<video controls autoplay playsinline src="${esc(url||"")}"></video>`
-  :`<img src="${esc(url||"")}" alt="Story">`;
- const isOwner=currentUser?.id===s.user_id;
- $("storyBottom").innerHTML=isOwner
-  ?`<button onclick="showStoryViewers('${esc(s.id)}')">◉ Viewers</button>`
-  :"";
- $("storyViewer").classList.remove("hidden");
- if(currentUser&&currentUser.id!==s.user_id&&!viewedStories.has(s.id)){
-  viewedStories.add(s.id);
-  const {error:ve}=await db.rpc("record_story_view",{p_story_id:s.id});
-  if(ve){viewedStories.delete(s.id);console.warn("Story view:",ve.message)}
- }
-}
-
-function closeStoryViewer(){
- $("storyViewer").classList.add("hidden");
- $("storyMedia").innerHTML="";
- currentStory=null;
-}
-
-async function showStoryViewers(storyId){
- if(!currentUser)return openAuth();
- const {data:story,error:se}=await db.from("stories").select("id,user_id").eq("id",storyId).maybeSingle();
- if(se||!story)return toast(se?.message||"Story not found.");
- if(story.user_id!==currentUser.id)return toast("Only the story owner can see its viewers.");
- const {data:views,error}=await db.from("story_views").select("viewer_id,viewed_at").eq("story_id",storyId).order("viewed_at",{ascending:false});
- if(error)return toast("Could not load viewers: "+error.message);
- const ids=[...new Set((views||[]).map(v=>v.viewer_id))];
- const people=await Promise.all(ids.map(async id=>({id,p:await getProfile(id),v:views.find(x=>x.viewer_id===id)})));
- const html=people.map(x=>`
-  <div class="person" onclick="closeModal();closeStoryViewer();openProfile('${esc(x.id)}')">
-   ${avatar(x.p)}
-   <div class="person-info"><strong>${esc(x.p.display_name||"Member")}</strong><small>@${esc(x.p.username||"member")} · ${new Date(x.v.viewed_at).toLocaleString()}</small></div>
-  </div>`).join("");
- showModal("Story viewers",`<p class="muted">${people.length} viewer(s)</p><div class="person-list">${html||'<div class="empty">No viewers yet.</div>'}</div>`);
-}
-
-async function uploadStory(){
- if(!currentUser)return openAuth();
- showModal("Add a story",`
-  <div class="field"><label>Photo or video</label><input id="storyFile" type="file" accept="image/*,video/*"></div>
-  <button class="btn" onclick="publishStory()">Share story</button>`);
-}
-
-async function publishStory(){
- const f=$("storyFile").files[0];
- if(!f)return toast("Choose a file.");
- if(!f.type.startsWith("image/")&&!f.type.startsWith("video/"))return toast("Choose an image or video.");
- try{
-  const path=await uploadFile(f,"stories");
-  const {error}=await db.from("stories").insert({
-   user_id:currentUser.id,storage_path:path,
-   media_type:f.type.startsWith("video/")?"video":"image",
-   expires_at:new Date(Date.now()+86400000).toISOString()
-  });
-  if(error)throw error;
-  closeModal();loadStories();toast("Story shared.");
- }catch(e){toast("Story upload failed: "+e.message)}
-}
-
-/* MESSAGING */
-async function loadInbox(){
- if(!currentUser){$("inboxList").innerHTML='<div class="empty">Log in to use messages.</div>';return}
- const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",currentUser.id);
- if(error){$("inboxList").innerHTML=esc(error.message);return}
- const ids=[...new Set((members||[]).map(x=>x.conversation_id))];
- if(!ids.length){$("inboxList").innerHTML='<div class="empty">No conversations yet.</div>';return}
- const {data:convs,error:e}=await db.from("conversations").select("*").in("id",ids).order("updated_at",{ascending:false});
- if(e){$("inboxList").innerHTML=esc(e.message);return}
- myConversations=convs||[];
- const html=await Promise.all(myConversations.map(async c=>{
-  let title=c.title||"Group",other=null,p=null;
-  if(c.kind==="direct"){
-   other=c.direct_user_a===currentUser.id?c.direct_user_b:c.direct_user_a;
-   p=await getProfile(other);title=p.display_name||p.username||"Member";
-  }
-  return `<div class="conversation" onclick="openChat('${esc(c.id)}')">
-   ${p?avatar(p):'<div class="avatar" style="display:grid;place-items:center;color:var(--plum)">👥</div>'}
-   <div class="person-info"><strong>${esc(title)}</strong><small>${c.kind==="group"?"Group conversation":"Personal chat"}</small></div>
-  </div>`;
- }));
- $("inboxList").innerHTML=html.join("");
-}
-
-async function newDirect(){
- if(!currentUser)return openAuth();
- showModal("Start a chat",`
-  <div class="field"><label>Search username</label><input id="newChatSearch" placeholder="Username"></div>
-  <button class="btn" onclick="findChatUser()">Search</button>
-  <div id="newChatResults" class="person-list" style="margin-top:12px"></div>`);
-}
-
-async function findChatUser(){
- const q=$("newChatSearch").value.trim();
- if(!q)return toast("Enter a username.");
- const {data,error}=await db.from("profiles").select("user_id,username,display_name").ilike("username",`%${q}%`).limit(15);
- if(error)return toast(error.message);
- $("newChatResults").innerHTML=(data||[]).map(p=>
-  `<div class="person" onclick="startDirect('${esc(p.user_id)}')">
-   <div class="person-info"><b>${esc(p.display_name||"Member")}</b><small>@${esc(p.username||"")}</small></div>
-  </div>`).join("")||"No users found.";
-}
-
-async function startDirect(otherId){
- if(!currentUser)return openAuth();
- if(otherId===currentUser.id)return toast("You cannot message yourself.");
- const {data,error}=await db.rpc("create_direct_chat",{p_other_user:otherId});
- if(error)return toast(error.message);
- closeModal();go("inbox");await loadInbox();openChat(data);
-}
-
-async function newGroup(){
- if(!currentUser)return openAuth();
- groupMembers=[];
- showModal("Create group",`
-  <div class="field"><label>Group name</label><input id="groupTitle" maxlength="70" placeholder="Group name"></div>
-  <div class="field"><label>Find people to add</label><input id="groupSearch" placeholder="Username" oninput="searchGroupMembers()"></div>
-  <div id="groupResults" class="person-list"></div>
-  <div class="notice" id="groupSelected">No members selected.</div>
-  <button class="btn" onclick="createGroup()">Create group</button>`);
-}
-
-async function searchGroupMembers(){
- const q=$("groupSearch").value.trim();if(q.length<2)return;
- const {data,error}=await db.from("profiles").select("user_id,username,display_name").ilike("username",`%${q}%`).limit(12);
- if(error)return;
- $("groupResults").innerHTML=(data||[]).filter(p=>p.user_id!==currentUser.id).map(p=>
-  `<label class="person">
-   <input style="width:auto" type="checkbox" value="${esc(p.user_id)}" onchange="toggleGroupMember(this)">
-   <span>${esc(p.display_name||"Member")} @${esc(p.username||"")}</span>
-  </label>`).join("");
-}
-
-function toggleGroupMember(input){
- const id=input.value;
- if(input.checked&&!groupMembers.includes(id))groupMembers.push(id);
- if(!input.checked)groupMembers=groupMembers.filter(x=>x!==id);
- $("groupSelected").textContent=groupMembers.length+" member(s) selected.";
-}
-
-async function createGroup(){
- const title=$("groupTitle").value.trim();
- if(!title)return toast("Enter a group name.");
- const {data,error}=await db.rpc("create_group_chat",{p_title:title,p_member_ids:groupMembers});
- if(error)return toast(error.message);
- closeModal();go("inbox");await loadInbox();openChat(data);
-}
-
-async function openChat(id){
- if(!currentUser)return openAuth();
- currentChat=id;
- const c=myConversations.find(x=>x.id===id);
- currentChatKind=c?.kind||"direct";
- currentChatTitle=c?.title||"Conversation";
- if(currentChatKind==="direct"){
-  const other=c.direct_user_a===currentUser.id?c.direct_user_b:c.direct_user_a;
-  const p=await getProfile(other);
-  currentChatTitle=p.display_name||p.username||"Member";
- }
- $("chatPanel").classList.remove("hidden");
- $("chatHead").innerHTML=`<div class="row between">
-  <div><b>${esc(currentChatTitle)}</b><div class="muted">${currentChatKind==="group"?"Group chat":"Personal chat"}</div></div>
-  <button class="iconbtn" onclick="closeChat()">×</button>
- </div>`;
- await loadMessages();
- $("chatPanel").scrollIntoView({behavior:"smooth",block:"start"});
- if(chatRefresh)clearInterval(chatRefresh);
- chatRefresh=setInterval(()=>{if(currentChat===id)loadMessages()},7000);
-}
-
-function closeChat(){
- currentChat=null;cancelReply();
- $("chatPanel").classList.add("hidden");
- if(chatRefresh)clearInterval(chatRefresh);
-}
-
-function setReply(messageId,label){
- replyTarget=messageId;
- $("replyLabel").textContent="Replying to: "+(label||"message");
- $("replyBar").classList.remove("hidden");
- $("chatText").focus();
-}
-function cancelReply(){
- replyTarget=null;
- $("replyBar").classList.add("hidden");
-}
-
-async function loadMessages(){
- if(!currentChat)return;
- const thisRequest=++messageRequest,chatId=currentChat;
- const {data,error}=await db.from("messages").select("*").eq("conversation_id",chatId).order("created_at",{ascending:true}).limit(150);
- if(thisRequest!==messageRequest||currentChat!==chatId)return;
- if(error){$("chatMessages").innerHTML=esc(error.message);return}
- const rows=data||[];
- const html=await Promise.all(rows.map(async m=>{
-  const mine=m.sender_id===currentUser.id;
-  const media=m.media_path?await signed(m.media_path):null;
-  const p=await getProfile(m.sender_id);
-  let body=esc(m.content||"");
-  let sharedHtml="";
-  if(m.message_type==="image"&&media)body=`<img src="${esc(media)}" onclick="openViewer('${esc(media)}')">`;
-  else if(m.message_type==="video"&&media)body=`<video controls playsinline src="${esc(media)}"></video>`;
-  else if(m.message_type==="sticker"&&media)body=`<img class="sticker-image" src="${esc(media)}" onclick="openViewer('${esc(media)}')">`;
-  else if(m.message_type==="post_share"&&m.shared_post_id){
-   const {data:post}=await db.from("photo_posts").select("*").eq("id",m.shared_post_id).maybeSingle();
-   if(post){
-    const [owner,url]=await Promise.all([getProfile(post.user_id),signed(post.storage_path)]);
-    const postMedia=post.media_type==="video"
-     ?`<video controls playsinline src="${esc(url||"")}"></video>`
-     :`<img src="${esc(url||"")}" onclick="openViewer('${esc(url||"")}')">`;
-    sharedHtml=`<div class="shared-post">${postMedia}<div class="shared-post-info">
-     <b class="click-name" onclick="openProfile('${esc(post.user_id)}')">${esc(owner.display_name||owner.username||"Member")}</b>
-     <p>${esc(post.caption||"Shared post")}</p>
-     <button class="btn sm light" onclick="openSharedPost('${esc(post.id)}')">View original post</button>
-    </div></div>`;
-   }else sharedHtml='<div class="notice">This post is no longer available.</div>';
-   body="";
-  }
-  let quote="";
-  if(m.reply_to_message_id){
-   const original=rows.find(x=>x.id===m.reply_to_message_id);
-   if(original)quote=`<div class="reply-quote">Replying to: ${esc(original.content||"Shared media")}</div>`;
-  }
-  const sender=currentChatKind==="group"&&!mine
-   ?`<div class="click-name" onclick="openProfile('${esc(m.sender_id)}')"><b>${esc(p.display_name||p.username||"Member")}</b></div>`:"";
-  return `<div class="message ${mine?"mine":""}" id="message-${esc(m.id)}">
-   ${sender}${quote}${sharedHtml}${body}
-   <small>${new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small>
-   <div class="message-tools">
-    <button onclick="setReply('${esc(m.id)}','${esc((m.content||"Shared content").slice(0,35))}')">↩ Reply</button>
-    ${!mine?`<button onclick="openProfile('${esc(m.sender_id)}')">Profile</button>`:""}
-   </div>
-  </div>`;
- }));
- if(thisRequest!==messageRequest||currentChat!==chatId)return;
- const box=$("chatMessages"),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
- box.innerHTML=html.join("")||'<div class="empty">Say hello 👋</div>';
- if(atBottom)box.scrollTop=box.scrollHeight;
-}
-
-async function openSharedPost(postId){
- closeModal();closeStoryViewer();go("home");
- const post=feedPosts.find(x=>x.id===postId);
- if(!post){
-  const {data}=await db.from("photo_posts").select("*").eq("id",postId).maybeSingle();
-  if(!data)return toast("Post not found.");
-  feedPosts.unshift(data);await loadFeed();
- }
- setTimeout(()=>{
-  const el=document.querySelector(`[data-post-id="${postId}"]`);
-  if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
- },400);
-}
-
-async function sendMessage(){
- if(!currentUser)return openAuth();
- if(!currentChat)return toast("Open a conversation first.");
- const input=$("chatText"),content=input.value.trim();
- if(!content)return;
- const btn=document.querySelector(".compose-row .btn");if(btn)btn.disabled=true;
- try{
-  const payload={
-   conversation_id:currentChat,sender_id:currentUser.id,
-   content,message_type:"text"
-  };
-  if(replyTarget)payload.reply_to_message_id=replyTarget;
-  const {error}=await db.from("messages").insert(payload);
-  if(error)throw error;
-  input.value="";cancelReply();await loadMessages();
- }catch(e){toast("Message failed: "+e.message)}
- finally{if(btn)btn.disabled=false}
-}
-
-async function sendChatMedia(input){
- const file=input.files[0];if(!file||!currentChat)return;
- if(!currentUser)return openAuth();
- if(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))return toast("Choose an image or video.");
- try{
-  const path=await uploadFile(file,"chat"),type=file.type.startsWith("video/")?"video":"image";
-  const payload={conversation_id:currentChat,sender_id:currentUser.id,content:"",message_type:type,media_path:path};
-  if(replyTarget)payload.reply_to_message_id=replyTarget;
-  const {error}=await db.from("messages").insert(payload);
-  if(error)throw error;
-  input.value="";cancelReply();await loadMessages();
- }catch(e){toast("Media send failed: "+e.message)}
-}
-
-/* STICKER PACKS */
-async function loadStickerPacks(){
- if(!currentUser)return [];
- const {data,error}=await db.from("sticker_packs").select("*").order("created_at",{ascending:false});
- if(error){console.warn(error.message);return []}
- stickerPacks=data||[];return stickerPacks;
-}
-async function toggleStickers(){
- if(!currentUser)return openAuth();
- const box=$("stickerPicker");
- if(!box.classList.contains("hidden")){box.classList.add("hidden");return}
- box.classList.remove("hidden");await renderStickerPicker();
-}
-async function renderStickerPicker(){
- const box=$("stickerPicker"),packs=await loadStickerPacks();
- box.innerHTML=`<div class="row between"><b>Sticker packs</b><button class="btn sm light" onclick="createStickerPack()">＋ Create</button></div>
-  <div class="pack-strip">${packs.map(p=>`<button class="pack-button" onclick="showStickerPack('${esc(p.id)}')">${esc(p.name)}</button>`).join("")||'<span class="muted">No packs yet</span>'}</div>
-  <div id="stickerPackContents" class="sticker-grid"></div>`;
- if(packs.length)await showStickerPack(packs[0].id);
-}
-async function showStickerPack(packId){
- selectedPack=packId;
- const {data,error}=await db.from("sticker_pack_items").select("*").eq("pack_id",packId).order("created_at");
- if(error)return toast(error.message);
- const items=await Promise.all((data||[]).map(async item=>({item,url:await signed(item.storage_path)})));
- const target=$("stickerPackContents");if(!target)return;
- target.innerHTML=items.map(x=>`<button class="sticker-choice" onclick="sendSticker('${esc(x.item.storage_path)}')"><img src="${esc(x.url||"")}" alt="Sticker"></button>`).join("")||'<div class="empty">This pack is empty.</div>';
-}
-async function createStickerPack(){
- if(!currentUser)return openAuth();
- showModal("Create sticker pack",`
-  <div class="field"><label>Pack name</label><input id="packName" maxlength="50" placeholder="My stickers"></div>
-  <div class="field"><label>Sticker images</label><input id="packFiles" type="file" accept="image/*" multiple></div>
-  <div class="notice">Choose sticker images from your phone.</div>
-  <button class="btn" onclick="saveStickerPack()">Create pack</button>`);
-}
-async function saveStickerPack(){
- const name=$("packName").value.trim(),files=[...$("packFiles").files];
- if(!name)return toast("Enter a pack name.");
- if(!files.length)return toast("Choose at least one sticker image.");
- try{
-  const {data:pack,error}=await db.from("sticker_packs").insert({owner_id:currentUser.id,name}).select().single();
-  if(error)throw error;
-  for(const file of files){
-   if(!file.type.startsWith("image/"))continue;
-   const path=await uploadFile(file,"stickers");
-   const {error:e}=await db.from("sticker_pack_items").insert({pack_id:pack.id,owner_id:currentUser.id,storage_path:path});
-   if(e)throw e;
-  }
-  closeModal();await renderStickerPicker();toast("Sticker pack created.");
- }catch(e){toast("Sticker pack error: "+e.message)}
-}
-async function sendSticker(path){
- if(!currentChat)return toast("Open a chat first.");
- const payload={conversation_id:currentChat,sender_id:currentUser.id,content:"",message_type:"sticker",media_path:path};
- if(replyTarget)payload.reply_to_message_id=replyTarget;
- const {error}=await db.from("messages").insert(payload);
- if(error)return toast(error.message);
- cancelReply();await loadMessages();
-}
-
-/* AUTH EVENTS */
-async function init(){
- if(!window.supabase){toast("Supabase library did not load. Check your internet connection.");return}
- await refreshAuth();
- await Promise.all([loadFeed(),loadStories()]);
- if(currentUser)loadInbox();
- db.auth.onAuthStateChange((event,session)=>{
-  setTimeout(async()=>{
-   currentUser=session?.user||null;
-   profileCache={};
-   currentProfile=currentUser?await getProfile(currentUser.id):null;
-   $("authButton").textContent=currentUser?"Log out":"Log in";
-   $("postNotice").textContent=currentUser?"Choose a photo or video to publish.":"Log in to upload photos and videos.";
-   if(!currentUser){
-    viewedStories.clear();currentChat=null;cancelReply();
-    if(chatRefresh)clearInterval(chatRefresh);
-    $("chatPanel").classList.add("hidden");
-    $("inboxList").innerHTML='<div class="empty">Log in to use messages.</div>';
-   }
-   await Promise.all([loadFeed(),loadStories()]);
-   if(currentUser)loadInbox();
-   if(currentPage==="profile"&&currentUser)openProfile(currentUser.id);
-  },0);
- });
-}
-
-/* PUBLISH POST */
+function closeModal(){$('modalRoot').innerHTML=''}
 async function publishPost(){
- if(!currentUser)return openAuth();
- const file=$("postFile").files[0],caption=$("postCaption").value.trim();
- if(!file)return toast("Choose a photo or video.");
- if(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))return toast("Only images and videos are supported.");
- if(file.size>100*1024*1024)return toast("Maximum file size is 100 MB.");
- const btn=$("publishButton");setBusy(btn,true,"Uploading…");
- try{
-  const path=await uploadFile(file,"posts");
-  const {error}=await db.from("photo_posts").insert({
-   user_id:currentUser.id,storage_path:path,caption,
-   media_type:file.type.startsWith("video/")?"video":"image"
-  });
-  if(error)throw error;
-  $("postFile").value="";$("postCaption").value="";
-  toast("Post published.");go("home");
- }catch(e){toast("Upload failed: "+e.message)}
- finally{setBusy(btn,false)}
+ const file=$('postFile')?.files?.[0],caption=$('postCaption')?.value?.trim()||'';if(!file)return toast('Choose a photo or video');
+ if(file.size>80*1024*1024)return toast('File must be smaller than 80 MB');
+ const btn=$('publishBtn');btn.disabled=true;btn.textContent='Uploading…';
+ try{const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase();const path=`posts/${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+ const {error:upErr}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||undefined});if(upErr)throw upErr;
+ const media_type=file.type.startsWith('video/')?'video':'image';
+ const {error}=await db.from('photo_posts').insert({user_id:currentUser.id,storage_path:path,caption,media_type});if(error){await db.storage.from(BUCKET).remove([path]);throw error}
+ closeModal();toast('Post published');await loadFeed();
+ }catch(e){toast(e.message);btn.disabled=false;btn.textContent='Publish'}
 }
-
+async function loadStories(){
+ const row=$('storyRow');try{
+ const {data,error}=await db.from('stories').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(60);if(error)throw error;
+ storyItems=data||[];const ownerIds=[...new Set(storyItems.map(s=>s.user_id))];const profs=await Promise.all(ownerIds.map(getProfile));const map=Object.fromEntries(profs.map(p=>[p.user_id,p]));
+ let html=currentUser?`<div class="story-person create-story" onclick="openStoryUpload()"><div class="story-ring"><div class="fallback">＋</div></div>Your story</div>`:'';
+ const seen=new Set();for(const s of storyItems){if(seen.has(s.user_id))continue;seen.add(s.user_id);const p=map[s.user_id]||{};html+=`<div class="story-person" onclick="viewStory('${esc(s.id)}')"><div class="story-ring">${p.avatar_url?`<img src="${esc(p.avatar_url)}">`:`<div class="fallback">${esc(initials(p.display_name))}</div>`}</div>${esc(p.display_name||p.username||'Member')}</div>`}
+ row.innerHTML=html||'<div class="empty">No active stories yet</div>';
+ }catch(e){row.innerHTML=`<div class="empty">Stories unavailable: ${esc(e.message)}</div>`}
+}
+function openStoryUpload(){
+ $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Add a story</h3><button class="close" onclick="closeModal()">×</button></div><input class="field" type="file" id="storyFile" accept="image/*,video/*"><button class="primary" style="width:100%;margin-top:14px" onclick="uploadStory()">Share story</button></div></div>`
+}
+async function uploadStory(){
+ const f=$('storyFile')?.files?.[0];if(!f)return toast('Choose a file');if(f.size>50*1024*1024)return toast('Maximum story size is 50 MB');
+ try{const ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');const path=`stories/${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+ const {error:u}=await db.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined});if(u)throw u;
+ const expires=new Date(Date.now()+24*60*60*1000).toISOString();const {error}=await db.from('stories').insert({user_id:currentUser.id,storage_path:path,media_type:f.type.startsWith('video/')?'video':'image',expires_at:expires});if(error)throw error;
+ closeModal();toast('Story shared');await loadStories()
+ }catch(e){toast(e.message)}
+}
+async function viewStory(id){
+ const s=storyItems.find(x=>x.id===id);if(!s)return;const [p,url]=await Promise.all([getProfile(s.user_id),signed(s.storage_path)]);
+ if(!url)return toast('Story media unavailable');
+ const media=s.media_type==='video'?`<video src="${esc(url)}" autoplay controls playsinline></video>`:`<img src="${esc(url)}">`;
+ $('storyRoot').innerHTML=`<div class="story-viewer" onclick="if(event.target===this)closeStory()"><div class="story-box">${media}<div class="story-overlay">${avatarHTML(p,'sm')}<b>${esc(p.display_name||'Member')}</b>${currentUser&&currentUser.id===s.user_id?`<button class="secondary" onclick="showStoryViewers('${esc(s.id)}')">Viewers</button>`:''}<button class="close" onclick="closeStory()">×</button></div></div></div>`;
+ if(currentUser&&currentUser.id!==s.user_id){const {error}=await db.rpc('record_story_view',{p_story_id:s.id});if(error)console.warn('Story view not recorded:',error.message)}
+}
+function closeStory(){$('storyRoot').innerHTML=''}
+async function showStoryViewers(id){
+ try{const {data,error}=await db.from('story_views').select('viewer_id,viewed_at').eq('story_id',id).order('viewed_at',{ascending:false});if(error)throw error;
+ const people=await Promise.all((data||[]).map(async v=>({v,p:await getProfile(v.viewer_id)})));
+ $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Story viewers (${people.length})</h3><button class="close" onclick="closeModal()">×</button></div><div class="viewer-list">${people.map(({v,p})=>`<div class="viewer-row">${avatarHTML(p,'sm')}<div><b class="user-link" onclick="closeModal();goProfile('${esc(v.viewer_id)}')">${esc(p.display_name||'Member')}</b><div class="tiny muted">@${esc(p.username||'member')}</div></div></div>`).join('')||'<div class="empty">No viewers yet</div>'}</div></div></div>`
+ }catch(e){toast('Could not load viewers: '+e.message)}
+}
+function debouncedSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,350)}
+async function searchUsers(){
+ const q=$('searchInput')?.value?.trim()||'';const box=$('searchResults');if(!q){box.innerHTML='';return}
+ box.innerHTML='<div class="empty">Searching…</div>';
+ try{const {data,error}=await db.from('profiles').select('user_id,display_name,username,avatar_path,bio').or(`display_name.ilike.%${q.replace(/[%_,]/g,'')}%,username.ilike.%${q.replace(/[%_,]/g,'')}%`).limit(30);if(error)throw error;
+ const rows=await Promise.all((data||[]).map(async p=>{p.avatar_url=await signed(p.avatar_path);return `<div class="result" onclick="goProfile('${esc(p.user_id)}')">${avatarHTML(p,'sm')}<div><b>${esc(p.display_name||'Member')}</b><div class="tiny muted">@${esc(p.username||'member')}</div></div></div>`}));
+ box.innerHTML=rows.join('')||'<div class="empty">No users found</div>'
+ }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+async function openProfile(id){
+ if(!id)return;showProfilePage();
+ const box=$('profileContent');box.innerHTML='<div class="panel empty">Loading profile…</div>';
+ try{const p=await getProfile(id);const [postsRes,countRes]=await Promise.all([
+  db.from('photo_posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(90),
+  db.from('photo_posts').select('id',{count:'exact',head:true}).eq('user_id',id)
+ ]);if(postsRes.error)throw postsRes.error;
+ const posts=postsRes.data||[];const isMe=currentUser?.id===id;const images=await Promise.all(posts.map(async post=>({post,url:await signed(post.storage_path)})));
+ box.innerHTML=`<div class="panel"><div class="profile-cover"></div><div class="profile-main"><div class="profile-top">${avatarHTML(p,'lg')}<div class="profile-info"><h2 style="margin:0;color:var(--plum)">${esc(p.display_name||'Member')}</h2><div class="muted">@${esc(p.username||'member')}</div></div>${isMe?`<button class="secondary" onclick="editProfile()">Edit profile</button>`:`<button class="primary" onclick="startDirectChat('${esc(id)}')">Message</button>`}</div><div class="profile-stats"><span><b>${countRes.count||posts.length}</b> posts</span></div><p>${esc(p.bio||'')}</p>${p.website?`<a class="user-link" href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website)}</a>`:''}<div class="profile-grid">${images.map(({post,url})=>url?`<img src="${esc(url)}" onclick="openSinglePost('${esc(post.id)}')" loading="lazy">`:`<div class="empty">Media unavailable</div>`).join('')}</div></div></div>`;
+ }catch(e){box.innerHTML=`<div class="panel empty">${esc(e.message)}<button class="secondary" onclick="openProfile('${esc(id)}')">Retry</button></div>`}
+}
+function showProfilePage(){['home','search','messages','saved','auth'].forEach(p=>$(p+'Page')?.classList.add('hidden'));$('profilePage').classList.remove('hidden');document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page==='profile'))}
+function editProfile(){
+ const p=currentProfile||{};$('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Edit profile</h3><button class="close" onclick="closeModal()">×</button></div><label>Display name</label><input class="field" id="editName" value="${esc(p.display_name||'')}"><label>Username</label><input class="field" id="editUsername" value="${esc(p.username||'')}"><label>Bio</label><textarea class="field" id="editBio" rows="3">${esc(p.bio||'')}</textarea><label>Website</label><input class="field" id="editWebsite" value="${esc(p.website||'')}"><label>Profile photo</label><input class="field" type="file" id="editAvatar" accept="image/*"><button class="primary" style="width:100%;margin-top:14px" onclick="saveProfile()">Save changes</button></div></div>`
+}
+async function saveProfile(){
+ const display_name=$('editName').value.trim(),username=$('editUsername').value.trim().replace(/^@/,'').toLowerCase(),bio=$('editBio').value.trim(),website=$('editWebsite').value.trim();if(!display_name||!username)return toast('Name and username are required');
+ try{let avatar_path=currentProfile?.avatar_path;const f=$('editAvatar').files[0];if(f){const ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');avatar_path=`avatars/${currentUser.id}/${Date.now()}.${ext}`;const {error}=await db.storage.from(BUCKET).upload(avatar_path,f,{upsert:true,contentType:f.type||undefined});if(error)throw error}
+ const row={user_id:currentUser.id,display_name,username,bio,website,avatar_path,updated_at:new Date().toISOString()};const {error}=await db.from('profiles').upsert(row,{onConflict:'user_id'});if(error)throw error;
+ profileCache={};currentProfile=await getProfile(currentUser.id);closeModal();toast('Profile updated');openProfile(currentUser.id);loadFeed()
+ }catch(e){toast(e.message)}
+}
+async function loadSaved(){
+ const box=$('savedGrid');box.innerHTML='<div class="empty">Loading saved posts…</div>';if(!currentUser){box.innerHTML='<div class="panel empty">Sign in to view saved posts.</div>';return}
+ try{const {data,error}=await db.from('photo_saves').select('post_id').eq('user_id',currentUser.id).order('id',{ascending:false});if(error)throw error;const ids=(data||[]).map(x=>x.post_id);if(!ids.length){box.innerHTML='<div class="panel empty">No saved posts yet.</div>';return}
+ const {data:posts,error:e}=await db.from('photo_posts').select('*').in('id',ids);if(e)throw e;const html=await Promise.all((posts||[]).map(renderPost));box.innerHTML=html.join('')
+ }catch(e){box.innerHTML=`<div class="panel empty">${esc(e.message)}</div>`}
+}
+async function sharePost(id){
+ if(!currentUser)return toast('Sign in to share posts');const {data,error}=await db.from('conversations').select('id,title,kind').order('updated_at',{ascending:false}).limit(50);if(error)return toast(error.message);
+ const convs=data||[];if(!convs.length)return toast('Start a chat first');
+ $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Share post in chat</h3><button class="close" onclick="closeModal()">×</button></div>${convs.map(c=>`<button class="secondary" style="display:block;width:100%;margin:7px 0;text-align:left" onclick="sendSharedPost('${esc(c.id)}','${esc(id)}')">${esc(c.title|| (c.kind==='group'?'Group chat':'Conversation'))}</button>`).join('')}</div></div>`
+}
+async function sendSharedPost(conversationId,postId){
+ try{const {error}=await db.from('messages').insert({conversation_id:conversationId,sender_id:currentUser.id,content:'Shared a post',message_type:'post',shared_post_id:postId});if(error)throw error;closeModal();toast('Post shared');showPage('messages');activeChat=conversationId;loadMessages(conversationId)}catch(e){toast(e.message)}
+}
+async function loadChats(){
+ const box=$('chatList');if(!currentUser){box.innerHTML='<div class="empty">Sign in to use messages</div>';return}
+ box.innerHTML='<div class="empty">Loading…</div>';
+ try{const {data:members,error}=await db.from('conversation_members').select('conversation_id').eq('user_id',currentUser.id);if(error)throw error;const ids=[...new Set((members||[]).map(x=>x.conversation_id))];if(!ids.length){box.innerHTML='<div class="empty">No conversations yet</div>';return}
+ const {data:convs,error:e}=await db.from('conversations').select('*').in('id',ids).order('updated_at',{ascending:false});if(e)throw e;
+ box.innerHTML=(convs||[]).map(c=>`<div class="chat-row" onclick="activeChat='${esc(c.id)}';loadMessages('${esc(c.id)}')"><div class="avatar sm">✉</div><div><b>${esc(c.title|| (c.kind==='group'?'Group chat':'Direct chat'))}</b><div class="tiny muted">${esc(c.kind||'chat')}</div></div></div>`).join('')
+ }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+async function loadMessages(id){
+ activeChat=id;$('chatHead').textContent='Conversation';$('messageList').innerHTML='<div class="empty">Loading messages…</div>';
+ try{const {data,error}=await db.from('messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true}).limit(150);if(error)throw error;chatMessages=data||[];
+ const rows=await Promise.all(chatMessages.map(async m=>{const mine=m.sender_id===currentUser?.id;let shared='';if(m.shared_post_id){const {data:p}=await db.from('photo_posts').select('*').eq('id',m.shared_post_id).maybeSingle();if(p){const url=await signed(p.storage_path);shared=`<div class="shared-card"><b>Shared post</b>${url?`<img src="${esc(url)}">`:''}<div class="tiny muted">${esc(p.caption||'')}</div></div>`}}
+ const reply=m.reply_to_message_id?`<div class="tiny muted">↳ Reply</div>`:'';return `<div class="bubble ${mine?'mine':''}">${reply}${esc(m.content||'')}${shared}${m.shared_post_id?`<button class="secondary" style="margin-top:6px" onclick="replyToShared('${esc(m.id)}','${esc(m.shared_post_id)}')">Reply to post</button>`:''}</div>`}));
+ $('messageList').innerHTML=rows.join('')||'<div class="empty">Say hello 👋</div>';$('messageList').scrollTop=$('messageList').scrollHeight
+ }catch(e){$('messageList').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+async function sendMessage(){
+ if(!currentUser)return toast('Sign in first');if(!activeChat)return toast('Choose a conversation');const input=$('messageInput'),content=input.value.trim();if(!content)return;
+ try{const {error}=await db.from('messages').insert({conversation_id:activeChat,sender_id:currentUser.id,content,message_type:'text'});if(error)throw error;input.value='';await loadMessages(activeChat)}catch(e){toast(e.message)}
+}
+async function replyToShared(messageId,postId){
+ const content=prompt('Write your reply about this post:');if(!content?.trim())return;
+ try{const {error}=await db.from('messages').insert({conversation_id:activeChat,sender_id:currentUser.id,content:content.trim(),message_type:'text',shared_post_id:postId,reply_to_message_id:messageId});if(error)throw error;await loadMessages(activeChat)}catch(e){toast(e.message)}
+}
+async function newChat(){
+ if(!currentUser)return toast('Sign in first');const username=prompt('Enter the exact username of the person:');if(!username?.trim())return;
+ try{const {data:p,error}=await db.from('profiles').select('user_id').eq('username',username.trim().replace(/^@/,'').toLowerCase()).maybeSingle();if(error)throw error;if(!p)return toast('User not found');
+ await startDirectChat(p.user_id)
+ }catch(e){toast(e.message)}
+}
+async function startDirectChat(otherId){
+ if(!currentUser)return showPage('auth');try{const {data,error}=await db.rpc('create_direct_chat',{p_other_user:otherId});if(error)throw error;const id=typeof data==='string'?data:data?.conversation_id||data?.id;if(!id)throw new Error('Chat created but conversation ID was not returned');showPage('messages');activeChat=id;await loadChats();await loadMessages(id)}catch(e){toast(e.message)}
+}
+async function renderAuth(){
+ const box=$('authCard');if(currentUser){box.innerHTML=`<h2>You are signed in</h2><p>${esc(currentUser.email||'')}</p><button class="secondary" onclick="signOut()">Sign out</button>`;return}
+ box.innerHTML=`<h2>Welcome to MAHI BABY</h2><p class="muted">Sign in or create your account.</p><div id="authError" class="small danger"></div><label>Email</label><input class="field" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button class="primary" onclick="signIn()">Sign in</button><button class="secondary" style="width:100%;margin-top:9px" onclick="signUp()">Create account</button>`
+}
+async function signIn(){const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password)return toast('Enter email and password');
+ try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await afterAuth()}catch(e){$('authError').textContent=e.message}}
+async function signUp(){const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6)return toast('Enter email and a password of at least 6 characters');
+ try{const {data,error}=await db.auth.signUp({email,password});if(error)throw error;if(data.session){await afterAuth()}else{$('authError').textContent='Account created. Check your email to confirm, then sign in.'}}catch(e){$('authError').textContent=e.message}}
+async function afterAuth(){profileCache={};signedCache={};await refreshAuth();showPage('home');await Promise.all([loadFeed(),loadStories()]);toast('Welcome')}
+async function signOut(){try{const {error}=await db.auth.signOut();if(error)throw error;currentUser=null;currentProfile=null;profileCache={};showPage('home');await Promise.all([loadFeed(),loadStories()]);toast('Signed out')}catch(e){toast(e.message)}}
+async function openSinglePost(id){const p=feedPosts.find(x=>x.id===id);if(p){showPage('home');document.getElementById('post-'+id)?.scrollIntoView({behavior:'smooth'})}}
+async function init(){
+ if(!window.supabase){document.body.innerHTML='<div class="empty">Supabase library failed to load. Check your internet connection and refresh.</div>';return}
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ try{await refreshAuth()}catch(e){console.warn('Auth init:',e.message)}
+ await Promise.all([loadFeed(),loadStories()]);
+ db.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;profileCache={};signedCache={};try{currentProfile=currentUser?await getProfile(currentUser.id):null}catch(e){}$('authTop').textContent=currentUser?'☺':'⇥';$('composerAvatar').textContent=currentProfile?initials(currentProfile.display_name):'M';await Promise.all([loadFeed(),loadStories()])});
+}
 init();
 </script>
 </body>
