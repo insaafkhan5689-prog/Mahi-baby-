@@ -1,437 +1,2725 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f8f2ec">
-<title>MAHI BABY — Connect & Share</title>
+<meta name="theme-color" content="#fff8f6">
+<title>MAHI BABY · Social Studio</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{
- --bg:#f8f2ec;--paper:#fffdfb;--paper2:#f3e9e2;--ink:#30242d;
- --muted:#887984;--plum:#653b59;--plum2:#81516f;--rose:#d98da0;
- --rose2:#f2d9df;--line:#eadde2;--good:#477a61;--bad:#b34b5c;
- --shadow:0 12px 35px rgba(71,43,63,.09);--radius:20px;
+  --bg:#fff8f6;
+  --surface:#ffffff;
+  --surface2:#fff0f2;
+  --ink:#30212c;
+  --muted:#927f8c;
+  --primary:#a94370;
+  --primary2:#d66e91;
+  --line:#f0dfe5;
+  --shadow:0 8px 28px rgba(90,35,65,.07);
+  --radius:20px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Inter,system-ui,-apple-system,Arial,sans-serif;
+}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
-button:disabled{opacity:.55;cursor:not-allowed}
-a{color:inherit;text-decoration:none}
+button:disabled{opacity:.5;cursor:not-allowed}
+img,video{max-width:100%}
 .hidden{display:none!important}
 .muted{color:var(--muted)}
 .small{font-size:12px}
-.tiny{font-size:11px}
-.topbar{height:66px;position:sticky;top:0;z-index:30;background:rgba(255,253,251,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100vw - 1160px)/2));gap:12px}
-.brand{font-family:Georgia,serif;font-weight:800;letter-spacing:1px;font-size:23px;color:var(--plum);white-space:nowrap}
-.brand span{color:var(--rose)}
-.top-actions{display:flex;align-items:center;gap:8px}
-.icon-btn{border:1px solid var(--line);background:var(--paper);color:var(--plum);width:40px;height:40px;border-radius:14px;font-size:18px}
-.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--rose2);display:inline-flex;align-items:center;justify-content:center;color:var(--plum);font-weight:800;flex:none;border:1px solid var(--line)}
-.avatar.sm{width:34px;height:34px;font-size:12px}
-.avatar.lg{width:88px;height:88px;font-size:26px}
-.app{max-width:1160px;margin:auto;padding:22px 16px 100px;display:grid;grid-template-columns:230px minmax(0,1fr) 260px;gap:22px}
-.sidebar,.rightbar{position:sticky;top:86px;align-self:start}
-.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
-.navpanel{padding:12px}
-.navitem{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;color:#685562;font-weight:650;border:0;background:transparent;width:100%;text-align:left}
-.navitem:hover,.navitem.active{background:var(--rose2);color:var(--plum)}
-.navitem .ico{width:23px;text-align:center;font-size:19px}
-.primary{border:0;background:var(--plum);color:white;padding:12px 17px;border-radius:13px;font-weight:750;box-shadow:0 6px 16px #653b5925}
-.primary:hover{background:#4f2d46}
-.secondary{border:1px solid var(--line);background:var(--paper);color:var(--plum);padding:10px 14px;border-radius:12px;font-weight:650}
-.danger{color:var(--bad)}
-.section-title{font-size:20px;margin:0 0 14px;font-weight:800;color:var(--plum)}
-.feedcol{min-width:0}
-.stories{padding:15px;margin-bottom:18px;overflow:hidden}
-.story-row{display:flex;gap:14px;overflow-x:auto;padding:2px 1px 6px}
-.story-person{width:66px;flex:none;text-align:center;font-size:11px;color:var(--muted);cursor:pointer}
-.story-ring{width:58px;height:58px;border-radius:50%;padding:3px;margin:0 auto 6px;background:linear-gradient(135deg,var(--rose),var(--plum))}
-.story-ring img,.story-ring .fallback{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid white;background:var(--rose2);display:flex;align-items:center;justify-content:center;color:var(--plum);font-weight:800}
-.create-story .story-ring{background:var(--paper2);border:1px dashed var(--rose)}
-.create-story .fallback{font-size:25px}
-.composer{padding:16px;margin-bottom:18px}
-.composer-head{display:flex;align-items:center;gap:10px}
-.composer textarea{width:100%;resize:vertical;min-height:72px;border:0;outline:0;background:transparent;padding:14px 0;color:var(--ink)}
-.composer-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;gap:8px;flex-wrap:wrap}
-.post{margin-bottom:18px;overflow:hidden}
-.post-head{display:flex;align-items:center;gap:10px;padding:14px 15px}
-.user-link{font-weight:800;color:var(--plum);cursor:pointer}
-.user-link:hover{text-decoration:underline}
-.post-menu{margin-left:auto}
-.post-media{width:100%;max-height:650px;object-fit:contain;background:#f0e9e7;display:block}
-.post-caption{padding:12px 16px 4px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.post-actions{display:flex;align-items:center;gap:16px;padding:11px 15px 5px}
-.action{border:0;background:transparent;color:var(--plum);font-size:20px;padding:4px 0}
-.action.active{color:#cf5576}
-.action-label{font-size:13px;color:var(--muted);font-weight:650}
-.post-meta{padding:0 16px 12px;font-size:12px;color:var(--muted)}
-.comments{padding:0 15px 14px}
-.comment-list{max-height:180px;overflow:auto}
-.comment{font-size:13px;padding:5px 0;line-height:1.4}
-.comment-form{display:flex;gap:8px;margin-top:8px}
-.comment-form input,.field{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffaf8;color:var(--ink);outline:none}
-.comment-form input:focus,.field:focus{border-color:var(--rose)}
-.comment-form button{border:0;background:transparent;color:var(--plum);font-weight:800}
-.rightbox{padding:16px;margin-bottom:16px}
-.searchbox{display:flex;gap:7px}
-.searchbox input{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--paper)}
-.result{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.result:last-child{border:0}
-.mobile-nav{display:none}
-.page{grid-column:1/-1;min-width:0}
-.profile-cover{height:150px;background:linear-gradient(120deg,#e8c6ce,#8b607c);border-radius:20px 20px 0 0}
-.profile-main{padding:0 22px 22px}
-.profile-top{display:flex;align-items:end;gap:15px;margin-top:-44px;flex-wrap:wrap}
-.profile-top .avatar{border:4px solid var(--paper)}
-.profile-info{padding-top:12px;flex:1;min-width:180px}
-.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
-.profile-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--paper2)}
-.profile-stats{display:flex;gap:24px;margin:14px 0;color:var(--muted);font-size:13px}
-.profile-stats b{color:var(--plum)}
-.form-card{max-width:460px;margin:45px auto;padding:24px}
-.form-card h2{margin-top:0;color:var(--plum)}
-.form-card label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
-.form-card .primary{width:100%;margin-top:16px}
-.chat-layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:560px;overflow:hidden}
-.chat-list{border-right:1px solid var(--line);padding:14px}
-.chat-row{display:flex;gap:10px;align-items:center;padding:12px 7px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
-.chat-row:hover{background:var(--rose2)}
-.chat-window{display:flex;flex-direction:column;min-height:560px}
-.chat-head{padding:14px;border-bottom:1px solid var(--line);font-weight:800;color:var(--plum)}
-.messages{padding:16px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;max-height:470px}
-.bubble{max-width:78%;padding:10px 13px;border-radius:15px;background:var(--paper2);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
-.bubble.mine{align-self:flex-end;background:#ead4df}
-.chat-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
-.chat-compose input{flex:1;min-width:0}
-.shared-card{border:1px solid var(--line);border-radius:12px;padding:9px;margin-top:6px;max-width:240px}
-.shared-card img{width:100%;border-radius:8px;max-height:150px;object-fit:cover}
-.modal-backdrop{position:fixed;inset:0;background:#21151f88;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
-.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.modal-head h3{margin:0;color:var(--plum)}
-.close{border:0;background:var(--rose2);color:var(--plum);width:34px;height:34px;border-radius:10px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#30242d;color:white;padding:11px 16px;border-radius:12px;z-index:100;max-width:90%;font-size:13px;box-shadow:var(--shadow)}
-.empty{text-align:center;color:var(--muted);padding:30px 15px}
-.story-viewer{position:fixed;inset:0;background:#160f18f2;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
-.story-box{width:min(420px,100%);height:min(740px,92vh);position:relative;background:#30242d;border-radius:20px;overflow:hidden;color:white}
-.story-box img,.story-box video{width:100%;height:100%;object-fit:contain}
-.story-overlay{position:absolute;top:0;left:0;right:0;padding:16px;background:linear-gradient(#0008,transparent);display:flex;align-items:center;gap:9px}
-.story-overlay button{margin-left:auto}
-.viewer-list{padding:12px 0}
-.viewer-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
-@media(max-width:900px){.app{grid-template-columns:190px minmax(0,1fr)}.rightbar{display:none}}
-@media(max-width:650px){
- .topbar{height:58px;padding:0 12px}.brand{font-size:20px}.app{display:block;padding:12px 10px 90px}
- .sidebar{display:none}.rightbar{display:none}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fffdfbf2;backdrop-filter:blur(12px);border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
- .mobile-nav button{border:0;background:transparent;color:var(--plum);font-size:20px;padding:7px}
- .chat-layout{grid-template-columns:1fr;min-height:unset}.chat-list{border:0;border-bottom:1px solid var(--line);max-height:190px;overflow:auto}.chat-window{min-height:420px}
- .profile-grid{gap:4px}.profile-main{padding:0 13px 16px}.profile-top{gap:10px}.profile-stats{gap:14px}
- .post-media{max-height:520px}.form-card{margin:22px auto;padding:19px}
+.container{max-width:1200px;margin:auto;padding:20px}
+.topbar{
+  height:68px;
+  position:sticky;
+  top:0;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 max(18px,calc((100vw - 1200px)/2));
+  background:rgba(255,255,255,.94);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(15px);
+}
+.logo{
+  font-size:21px;
+  font-weight:950;
+  letter-spacing:2px;
+  color:var(--primary);
+  cursor:pointer;
+}
+.top-actions{display:flex;align-items:center;gap:10px}
+.btn{
+  border:0;
+  border-radius:13px;
+  padding:11px 16px;
+  background:var(--primary);
+  color:white;
+  font-weight:750;
+}
+.btn:hover{filter:brightness(.96)}
+.btn.soft{background:var(--surface2);color:var(--primary)}
+.btn.outline{background:transparent;color:var(--primary);border:1px solid var(--line)}
+.btn.small{padding:8px 11px;font-size:12px}
+.icon-btn{
+  border:0;
+  background:transparent;
+  color:var(--primary);
+  font-size:22px;
+  padding:7px;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 280px;
+  gap:22px;
+  max-width:1200px;
+  padding:22px 18px;
+  margin:auto;
+}
+.main{min-width:0}
+.sidebar{min-width:0}
+.panel{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:17px;
+  margin-bottom:17px;
+  box-shadow:var(--shadow);
+}
+.heading{
+  font-size:18px;
+  font-weight:850;
+  margin:0 0 14px;
+}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:12px}
+.field{margin:12px 0}
+.field label{
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+input,textarea,select{
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:white;
+  color:var(--ink);
+  outline:none;
+}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--primary2)}
+.avatar{
+  width:42px;height:42px;
+  border-radius:50%;
+  object-fit:cover;
+  background:var(--surface2);
+  border:1px solid var(--line);
+  flex-shrink:0;
+}
+.avatar.large{width:95px;height:95px}
+.avatar.small{width:31px;height:31px}
+.hero{
+  padding:30px;
+  background:linear-gradient(120deg,#f8dce7,#fff1ed 65%,#fff);
+  overflow:hidden;
+}
+.hero h1{
+  font-size:clamp(29px,5vw,46px);
+  line-height:1.12;
+  color:#71334f;
+  margin:0 0 12px;
+}
+.hero p{color:#856b79;line-height:1.7;max-width:520px}
+.section-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:18px 0 12px;
+}
+.section-title h2{font-size:18px;margin:0}
+.stories{
+  display:flex;
+  gap:14px;
+  overflow-x:auto;
+  padding:5px 0 10px;
+}
+.story{
+  min-width:65px;
+  text-align:center;
+  cursor:pointer;
+}
+.story-ring{
+  width:60px;height:60px;
+  padding:3px;
+  margin:auto;
+  border-radius:50%;
+  background:linear-gradient(135deg,#e45b92,#f2a6ad,#b74c7c);
+}
+.story-ring img{
+  width:100%;height:100%;
+  object-fit:cover;
+  border-radius:50%;
+  border:3px solid white;
+}
+.story small{
+  display:block;
+  font-size:11px;
+  margin-top:6px;
+  color:var(--muted);
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.feed{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+.post{padding:0;overflow:hidden;min-width:0}
+.post-header{padding:13px}
+.post-media{
+  display:block;
+  width:100%;
+  max-height:650px;
+  object-fit:contain;
+  background:#f6eff1;
+}
+.post-caption{padding:13px;font-size:14px;line-height:1.6}
+.post-actions{
+  display:flex;
+  align-items:center;
+  gap:17px;
+  padding:0 13px 14px;
+  flex-wrap:wrap;
+}
+.post-actions button{
+  border:0;
+  background:none;
+  color:var(--primary);
+  font-size:13px;
+  font-weight:700;
+}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tab{
+  border:1px solid var(--line);
+  background:white;
+  color:var(--primary);
+  border-radius:12px;
+  padding:9px 14px;
+  font-weight:750;
+}
+.tab.active{background:var(--primary);color:white}
+.search-row{display:flex;gap:8px}
+.search-row input{min-width:0}
+.person-list,.inbox-list{display:flex;flex-direction:column;gap:9px}
+.person,.conversation{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:11px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:white;
+}
+.person-info{flex:1;min-width:0}
+.person-info strong,.person-info small{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.person-info small{font-size:11px;color:var(--muted);margin-top:3px}
+.profile-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.profile-stats{display:flex;gap:22px;margin-top:15px;font-size:13px}
+.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:18px}
+.profile-grid img{width:100%;aspect-ratio:1;object-fit:cover}
+.chat-panel{padding:0;overflow:hidden}
+.chat-head{padding:14px;border-bottom:1px solid var(--line)}
+.chat-messages{
+  height:55vh;
+  min-height:280px;
+  max-height:560px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding:14px;
+  background:#fffafa;
+}
+.message{
+  max-width:80%;
+  align-self:flex-start;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:15px;
+  background:white;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.message.mine{align-self:flex-end;background:#fbe6ed}
+.message img{max-width:230px;border-radius:10px}
+.message small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.chat-compose{padding:12px;border-top:1px solid var(--line)}
+.compose-row{display:flex;align-items:center;gap:8px}
+.compose-row input{min-width:0}
+.chat-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.sticker-picker{
+  margin-top:10px;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:white;
+}
+.pack-strip{display:flex;gap:8px;overflow:auto;padding:8px 0}
+.pack-button{
+  min-width:65px;
+  padding:9px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--surface2);
+  color:var(--primary);
+}
+.sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sticker-choice{border:0;border-radius:12px;background:var(--surface2);padding:7px}
+.sticker-choice img{width:100%;height:70px;object-fit:contain}
+.ai-studio{
+  background:linear-gradient(145deg,#fff0f5,#fff);
+  border:1px solid #f1d9e3;
+}
+.ai-preview{
+  min-height:210px;
+  display:grid;
+  place-items:center;
+  border:2px dashed #e6c5d3;
+  border-radius:17px;
+  background:#fff9fb;
+  text-align:center;
+  padding:15px;
+}
+.notice{
+  padding:11px 13px;
+  background:var(--surface2);
+  color:var(--primary);
+  border-radius:12px;
+  font-size:12px;
+  line-height:1.5;
+}
+.empty{
+  padding:28px 12px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+}
+.modal{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  background:#24131dcc;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+}
+.modal-card{
+  width:min(540px,100%);
+  max-height:90vh;
+  overflow:auto;
+  padding:20px;
+  border-radius:20px;
+  background:white;
+}
+.modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:15px;
+}
+.modal-head h3{margin:0}
+.viewer{
+  position:fixed;
+  inset:0;
+  z-index:120;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+  background:#100b10f5;
+}
+.viewer img,.viewer video{max-width:95vw;max-height:88vh;object-fit:contain}
+.viewer-close{
+  position:absolute;right:18px;top:18px;
+  border:0;border-radius:50%;width:42px;height:42px;
+  background:#ffffff25;color:white;font-size:22px;
+}
+.bottom-nav{display:none}
+@media(max-width:850px){
+  .layout{display:block;padding:14px 11px}
+  .sidebar{display:none}
+  .feed{grid-template-columns:1fr}
+  .topbar{height:59px;padding:0 13px}
+  .bottom-nav{
+    display:flex;
+    position:fixed;
+    bottom:0;left:0;right:0;
+    z-index:60;
+    justify-content:space-around;
+    padding:9px 2px calc(9px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.97);
+    border-top:1px solid var(--line);
+  }
+  .bottom-nav button{
+    flex:1;
+    border:0;
+    background:none;
+    color:var(--primary);
+    font-size:11px;
+    font-weight:700;
+  }
+  body{padding-bottom:75px}
+  .hero{padding:23px}
+}
+@media(max-width:420px){
+  .logo{font-size:17px}
+  .top-actions{gap:4px}
+  .top-actions .btn{padding:9px 11px}
+  .panel{padding:13px}
+  .post{padding:0}
+  .sticker-grid{grid-template-columns:repeat(3,1fr)}
 }
 </style>
 </head>
+
 <body>
 <header class="topbar">
- <a class="brand" href="#" onclick="showPage('home');return false">MAHI <span>BABY</span></a>
- <div class="top-actions">
-  <button class="icon-btn" onclick="showPage('search')" aria-label="Search">⌕</button>
-  <button class="icon-btn" onclick="showPage('messages')" aria-label="Messages">✉</button>
-  <button class="icon-btn" id="authTop" onclick="showPage(currentUser?'profile':'auth')" aria-label="Account">☺</button>
- </div>
-</header>
-<div class="app">
- <aside class="sidebar">
-  <div class="panel navpanel">
-   <button class="navitem active" data-page="home" onclick="showPage('home')"><span class="ico">⌂</span> Home</button>
-   <button class="navitem" data-page="search" onclick="showPage('search')"><span class="ico">⌕</span> Search</button>
-   <button class="navitem" data-page="messages" onclick="showPage('messages')"><span class="ico">✉</span> Messages</button>
-   <button class="navitem" data-page="saved" onclick="showPage('saved')"><span class="ico">♡</span> Saved</button>
-   <button class="navitem" data-page="profile" onclick="showPage('profile')"><span class="ico">☺</span> Profile</button>
-   <button class="navitem" data-page="auth" onclick="showPage(currentUser?'profile':'auth')"><span class="ico">⇥</span> Account</button>
-   <button class="primary" style="width:100%;margin-top:12px" onclick="openPostModal()">＋ Create post</button>
+  <div class="logo" onclick="go('home')">MAHI BABY</div>
+  <div class="top-actions">
+    <button class="icon-btn" onclick="go('explore')" aria-label="Search">⌕</button>
+    <button id="authButton" class="btn soft" onclick="openAuth()">Log in</button>
+    <button class="icon-btn" onclick="go('profile')" aria-label="Profile">◉</button>
   </div>
- </aside>
- <main class="feedcol" id="main">
-  <section id="homePage">
-   <div class="panel stories"><div class="story-row" id="storyRow"><div class="empty">Loading stories…</div></div></div>
-   <div class="panel composer">
-    <div class="composer-head"><div class="avatar" id="composerAvatar">M</div><b id="composerPrompt">Share something with everyone</b></div>
-    <textarea id="quickCaption" placeholder="Write a caption…"></textarea>
-    <div class="composer-actions"><span class="small muted">Photos and videos welcome</span><button class="primary" onclick="openPostModal()">Create post</button></div>
-   </div>
-   <div id="feedGrid"><div class="empty">Loading posts…</div></div>
-  </section>
-  <section id="searchPage" class="hidden page">
-   <div class="panel rightbox"><h2 class="section-title">Search MAHI BABY</h2><div class="searchbox"><input id="searchInput" placeholder="Search people by name or username…" oninput="debouncedSearch()"><button class="primary" onclick="searchUsers()">Search</button></div><div id="searchResults"></div></div>
-  </section>
-  <section id="profilePage" class="hidden page"><div id="profileContent"></div></section>
-  <section id="messagesPage" class="hidden page"><div class="panel chat-layout"><div class="chat-list"><div style="display:flex;justify-content:space-between;align-items:center"><b>Messages</b><button class="secondary" onclick="newChat()">＋ New</button></div><div id="chatList"></div></div><div class="chat-window"><div class="chat-head" id="chatHead">Choose a conversation</div><div class="messages" id="messageList"><div class="empty">Select a chat to start messaging</div></div><div class="chat-compose"><input id="messageInput" placeholder="Write a message…" onkeydown="if(event.key==='Enter')sendMessage()"><button class="primary" onclick="sendMessage()">Send</button></div></div></div></section>
-  <section id="savedPage" class="hidden page"><h2 class="section-title">Saved posts</h2><div id="savedGrid"></div></section>
-  <section id="authPage" class="hidden page"><div class="panel form-card" id="authCard"></div></section>
- </main>
- <aside class="rightbar">
-  <div class="panel rightbox"><h3 class="section-title">Find people</h3><div class="searchbox"><input id="sideSearch" placeholder="Search users…" onkeydown="if(event.key==='Enter'){showPage('search');$('searchInput').value=this.value;searchUsers()}"><button class="secondary" onclick="showPage('search');$('searchInput').value=$('sideSearch').value;searchUsers()">Go</button></div><p class="small muted">Discover people and open their profiles.</p></div>
-  <div class="panel rightbox"><b>MAHI BABY</b><p class="small muted">A place to share moments, stories and conversations.</p><div class="tiny muted">Community • Connection • Creativity</div></div>
- </aside>
+</header>
+
+<div class="layout">
+<main class="main">
+
+<section id="homePage">
+  <div class="panel hero">
+    <h1>Your world.<br>Your moments.</h1>
+    <p>Share your memories, discover new people and stay connected with your community.</p>
+    <button class="btn" onclick="go('explore')">Explore community ↗</button>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">
+      <h2>Stories</h2>
+      <span class="muted small">24 hours</span>
+    </div>
+    <div id="stories" class="stories">
+      <div class="empty">Loading stories…</div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h2>Community feed</h2>
+    <button class="btn small" onclick="go('post')">＋ Post</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="latestTab">Latest</button>
+    <button class="tab" id="trendingTab">Trending</button>
+  </div>
+  <div id="feedGrid" class="feed">
+    <div class="empty">Loading public posts…</div>
+  </div>
+  <div id="feedMore" class="empty hidden"></div>
+</section>
+
+<section id="explorePage" class="hidden">
+  <div class="panel">
+    <h2 class="heading">Explore community</h2>
+    <div class="tabs">
+      <button class="tab active" onclick="switchExplore('people',this)">People</button>
+      <button class="tab" onclick="switchExplore('posts',this)">Posts</button>
+    </div>
+    <div class="search-row">
+      <input id="searchInput" placeholder="Search people or posts">
+      <button class="btn" onclick="runExploreSearch()">Search</button>
+    </div>
+    <div id="peopleResults" class="person-list" style="margin-top:14px"></div>
+    <div id="postSearchResults" class="feed hidden" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<section id="postPage" class="hidden">
+  <div class="panel">
+    <h2 class="heading">Create a post</h2>
+    <div id="postNotice" class="notice">Log in to upload photos and videos.</div>
+    <div class="field">
+      <label>Choose photo or video</label>
+      <input id="postFile" type="file" accept="image/*,video/*">
+    </div>
+    <div class="field">
+      <label>Caption</label>
+      <textarea id="postCaption" maxlength="2200" placeholder="Write something beautiful…"></textarea>
+    </div>
+    <button class="btn" onclick="publishPost()">Publish post</button>
+  </div>
+</section>
+
+<section id="inboxPage" class="hidden">
+  <div class="section-title">
+    <h2>Messages</h2>
+    <button class="btn small" onclick="newDirect()">＋ New chat</button>
+  </div>
+  <div class="panel">
+    <button class="btn soft" onclick="newGroup()">＋ Create group</button>
+    <div id="inboxList" class="inbox-list" style="margin-top:14px"></div>
+  </div>
+  <div id="chatPanel" class="panel chat-panel hidden">
+    <div id="chatHead" class="chat-head"></div>
+    <div id="chatMessages" class="chat-messages"></div>
+    <div class="chat-compose">
+      <div class="compose-row">
+        <button class="btn soft" onclick="document.getElementById('chatFile').click()">＋</button>
+        <input id="chatText" placeholder="Write a message…" onkeydown="if(event.key==='Enter')sendMessage()">
+        <button class="btn small" onclick="sendMessage()">Send</button>
+      </div>
+      <input id="chatFile" class="hidden" type="file" accept="image/*,video/*" onchange="sendChatMedia(this)">
+      <div class="chat-tools">
+        <button class="btn soft small" onclick="toggleStickers()">☺ Stickers</button>
+        <button class="btn soft small" onclick="toggleGifs()">GIFs</button>
+      </div>
+      <div id="stickerPicker" class="sticker-picker hidden"></div>
+      <div id="gifPicker" class="sticker-picker hidden"></div>
+    </div>
+  </div>
+</section>
+
+<section id="aiPage" class="hidden">
+  <div class="panel ai-studio">
+    <h2 class="heading">AI Photo Studio ✨</h2>
+    <p class="muted">Create and transform images using an AI editing service.</p>
+    <div id="aiLoginNotice" class="notice">Log in to use AI Photo Studio.</div>
+    <div class="field">
+      <label>Select an image</label>
+      <input id="aiFile" type="file" accept="image/*">
+    </div>
+    <div class="field">
+      <label>Describe your edit</label>
+      <textarea id="aiPrompt" placeholder="Example: Replace the background with a beautiful sunset beach…"></textarea>
+    </div>
+    <div class="ai-preview" id="aiPreview">
+      <span class="muted">Your image preview will appear here.</span>
+    </div>
+    <div class="notice" style="margin-top:13px">
+      AI editing requires a connected inference provider. The interface alone cannot generate edited images.
+    </div>
+    <button class="btn" style="margin-top:13px" onclick="runAIEdit()">Generate edit</button>
+  </div>
+</section>
+
+<section id="profilePage" class="hidden">
+  <div id="profileContent" class="panel">
+    <div class="empty">Loading profile…</div>
+  </div>
+</section>
+
+</main>
+
+<aside class="sidebar">
+  <div class="panel">
+    <h3 class="heading">Your space</h3>
+    <p class="muted">A place to share, discover and connect.</p>
+    <button class="btn soft" style="width:100%" onclick="go('profile')">My profile</button>
+    <button class="btn soft" style="width:100%;margin-top:8px" onclick="go('inbox')">Messages</button>
+    <button class="btn soft" style="width:100%;margin-top:8px" onclick="go('ai')">AI Photo Studio ✨</button>
+  </div>
+  <div class="panel">
+    <h3 class="heading">MAHI BABY</h3>
+    <p class="muted small">Share moments. Build connections. Keep memories.</p>
+  </div>
+</aside>
 </div>
-<nav class="mobile-nav">
- <button onclick="showPage('home')">⌂</button><button onclick="showPage('search')">⌕</button><button onclick="openPostModal()">＋</button><button onclick="showPage('messages')">✉</button><button onclick="showPage(currentUser?'profile':'auth')">☺</button>
+
+<nav class="bottom-nav">
+  <button onclick="go('home')">⌂<br>Home</button>
+  <button onclick="go('explore')">⌕<br>Explore</button>
+  <button onclick="go('post')">＋<br>Post</button>
+  <button onclick="go('ai')">✧<br>AI Studio</button>
+  <button onclick="go('inbox')">✉<br>Inbox</button>
+  <button onclick="go('profile')">◉<br>Profile</button>
 </nav>
-<div id="modalRoot"></div><div id="toastRoot"></div><div id="storyRoot"></div>
+
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalTitle">Welcome</h3>
+      <button class="icon-btn" onclick="closeModal()">×</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="viewer" class="viewer hidden" onclick="if(event.target===this)closeViewer()">
+  <button class="viewer-close" onclick="closeViewer()">×</button>
+  <div id="viewerContent"></div>
+</div>
+
+
 <script>
-'use strict';
-const SUPABASE_URL="https://jhvmqedhxkahjroyquty.supabase.co";
-const SUPABASE_KEY="sb_publishable_ItB77qS23ODZE5xlTCsX5w_7AFljOyX";
-const BUCKET="Mahi baby";
-const $=id=>document.getElementById(id);
-let db=null,currentUser=null,currentProfile=null,feedPosts=[],activeChat=null,chatMessages=[];
-let profileCache={},signedCache={},feedRequest=0,searchTimer=null,storyItems=[];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const initials=s=>(String(s||'M').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'M');
-function toast(msg){$('toastRoot').innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$('toastRoot').innerHTML='',2800)}
-function fallbackAvatar(name){return `<span class="avatar">${esc(initials(name))}</span>`}
-function avatarHTML(profile,size=''){const url=profile?.avatar_url;return url?`<img class="avatar ${size}" src="${esc(url)}" alt="" onerror="this.outerHTML='${fallbackAvatar(profile.display_name||profile.username).replace(/'/g,"&#39;")}'">`:`<span class="avatar ${size}">${esc(initials(profile?.display_name||profile?.username))}</span>`}
-function showPage(page){
- const pages=['home','search','profile','messages','saved','auth'];
- pages.forEach(p=>{const el=$(p+'Page');if(el)el.classList.toggle('hidden',p!==page)});
- document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
- if(page==='profile'){if(currentUser)openProfile(currentUser.id);else showPage('auth')}
- if(page==='messages')loadChats();
- if(page==='saved')loadSaved();
- if(page==='auth')renderAuth();
- window.scrollTo({top:0,behavior:'smooth'});
+/* ==========================================
+   MAHI BABY — PART 2
+   SUPABASE + CORE SOCIAL FEATURES
+========================================== */
+
+const SUPABASE_URL = "https://jhvmqedhxkahjroyquty.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ItB77qS23ODZE5xlTCs5Xw_7AFljOyX";
+const BUCKET = "Mahi baby";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let currentProfile = null;
+let activePage = "home";
+let exploreMode = "people";
+let feedMode = "latest";
+let profileCache = new Map();
+let signedUrlCache = new Map();
+let activeChat = null;
+let activeChatChannel = null;
+let chatPoller = null;
+let feedPosts = [];
+let currentProfileId = null;
+let currentCommentsPost = null;
+let aiSelectedFile = null;
+let aiPreviewUrl = null;
+
+/* ---------- HELPERS ---------- */
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value=""){
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
 }
-async function safe(promise,ms=12000){
- let timer;try{return await Promise.race([promise,new Promise((_,rej)=>timer=setTimeout(()=>rej(new Error('Request timed out. Check internet and Supabase access.')),ms))])}finally{clearTimeout(timer)}
+
+function notify(message){
+  let box = $("toast");
+  if(!box){
+    box = document.createElement("div");
+    box.id = "toast";
+    box.style.cssText =
+      "position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:200;background:#382331;color:white;padding:12px 18px;border-radius:13px;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 25px #0002";
+    document.body.appendChild(box);
+  }
+  box.textContent = message;
+  box.classList.remove("hidden");
+  clearTimeout(box._timer);
+  box._timer = setTimeout(()=>box.classList.add("hidden"),2800);
 }
+
+function setButtonLoading(button, loading, label="Please wait…"){
+  if(!button) return;
+  if(loading){
+    button.dataset.originalText = button.textContent;
+    button.textContent = label;
+    button.disabled = true;
+  }else{
+    button.textContent = button.dataset.originalText || button.textContent;
+    button.disabled = false;
+  }
+}
+
+function initials(name="User"){
+  return String(name).trim().slice(0,1).toUpperCase() || "U";
+}
+
+function avatarFallback(name="User"){
+  return "data:image/svg+xml;charset=UTF-8,"+
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
+       <rect width="120" height="120" rx="60" fill="#f8dce7"/>
+       <text x="50%" y="55%" text-anchor="middle" font-size="52" fill="#a94370" font-family="Arial">${initials(name)}</text>
+       </svg>`
+    );
+}
+
+function showModal(title, html){
+  $("modalTitle").textContent = title;
+  $("modalBody").innerHTML = html;
+  $("modal").classList.remove("hidden");
+}
+
+function closeModal(){
+  $("modal").classList.add("hidden");
+}
+
+function openViewer(url, type="image"){
+  $("viewerContent").innerHTML =
+    type === "video"
+      ? `<video src="${escapeHTML(url)}" controls autoplay playsinline></video>`
+      : `<img src="${escapeHTML(url)}" alt="Photo">`;
+  $("viewer").classList.remove("hidden");
+}
+
+function closeViewer(){
+  $("viewer").classList.add("hidden");
+  $("viewerContent").innerHTML = "";
+}
+
+function formatDate(value){
+  if(!value) return "";
+  const date = new Date(value);
+  return date.toLocaleDateString(undefined,{
+    day:"numeric",month:"short",year:"numeric"
+  });
+}
+
+function timeAgo(value){
+  const seconds = Math.floor((Date.now()-new Date(value).getTime())/1000);
+  if(!Number.isFinite(seconds)) return "";
+  if(seconds<60) return "Just now";
+  if(seconds<3600) return Math.floor(seconds/60)+"m ago";
+  if(seconds<86400) return Math.floor(seconds/3600)+"h ago";
+  if(seconds<604800) return Math.floor(seconds/86400)+"d ago";
+  return formatDate(value);
+}
+
+function mediaType(path, explicit){
+  if(explicit) return explicit;
+  return /\.(mp4|mov|webm|m4v)$/i.test(path || "") ? "video" : "image";
+}
+
+/* ---------- STORAGE ---------- */
+
 async function signed(path){
- if(!path)return null;if(signedCache[path]&&signedCache[path].until>Date.now())return signedCache[path].url;
- try{const {data,error}=await safe(db.storage.from(BUCKET).createSignedUrl(path,3600));if(error)throw error;
- const url=data?.signedUrl||null;signedCache[path]={url,until:Date.now()+3300000};return url
- }catch(e){console.warn('Storage URL:',e.message);return null}
+  if(!path) return "";
+  if(/^https?:\/\//i.test(path)) return path;
+
+  const cached = signedUrlCache.get(path);
+  if(cached && cached.expiry>Date.now()+60000) return cached.url;
+
+  const {data,error} = await db.storage
+    .from(BUCKET)
+    .createSignedUrl(path,3600);
+
+  if(error){
+    console.error("Signed URL error:",error);
+    return "";
+  }
+
+  signedUrlCache.set(path,{
+    url:data.signedUrl,
+    expiry:Date.now()+3500000
+  });
+
+  return data.signedUrl;
 }
-async function getProfile(id){
- if(!id)return null;if(profileCache[id])return profileCache[id];
- try{const {data,error}=await safe(db.from('profiles').select('*').eq('user_id',id).maybeSingle());if(error)throw error;
- const p=data||{user_id:id,display_name:'Member',username:'member'};p.avatar_url=await signed(p.avatar_path);profileCache[id]=p;return p
- }catch(e){console.warn('Profile:',e.message);return {user_id:id,display_name:'Member',username:'member',avatar_url:null}}
+
+async function uploadFile(file, folder="posts"){
+  if(!currentUser) throw new Error("Please log in first.");
+  if(!file) throw new Error("Choose a file first.");
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const allowed = ["jpg","jpeg","png","webp","gif","mp4","mov","webm"];
+
+  if(!allowed.includes(extension)){
+    throw new Error("This file format is not supported.");
+  }
+
+  const path =
+    `${currentUser.id}/${folder}/${crypto.randomUUID()}.${extension}`;
+
+  const {error} = await db.storage
+    .from(BUCKET)
+    .upload(path,file,{
+      cacheControl:"3600",
+      upsert:false,
+      contentType:file.type || undefined
+    });
+
+  if(error) throw error;
+  return path;
 }
-function goProfile(id){if(id)openProfile(id)}
+
+/* ---------- PROFILES ---------- */
+
+async function getProfile(userId){
+  if(!userId) return null;
+
+  if(profileCache.has(userId)){
+    return profileCache.get(userId);
+  }
+
+  const {data,error} = await db
+    .from("profiles")
+    .select("user_id,display_name,username,bio,website,avatar_path,created_at")
+    .eq("user_id",userId)
+    .maybeSingle();
+
+  if(error){
+    console.error("Profile error:",error);
+    return {
+      user_id:userId,
+      display_name:"User",
+      username:"",
+      avatar_url:""
+    };
+  }
+
+  const profile = data || {
+    user_id:userId,
+    display_name:"User",
+    username:"",
+    bio:"",
+    website:"",
+    avatar_path:null
+  };
+
+  profile.avatar_url = profile.avatar_path
+    ? await signed(profile.avatar_path)
+    : "";
+
+  profileCache.set(userId,profile);
+  return profile;
+}
+
+async function loadCurrentProfile(){
+  if(!currentUser) return null;
+  currentProfile = await getProfile(currentUser.id);
+  return currentProfile;
+}
+
+async function updateProfileCache(userId){
+  profileCache.delete(userId);
+  return getProfile(userId);
+}
+
+/* ---------- NAVIGATION ---------- */
+
+function go(page){
+  const pages = [
+    "home","explore","post","inbox","ai","profile"
+  ];
+
+  if(!pages.includes(page)) return;
+
+  activePage = page;
+
+  pages.forEach(name=>{
+    const section = $(name+"Page");
+    if(section) section.classList.toggle("hidden",name!==page);
+  });
+
+  if(page==="home"){
+    loadFeed();
+    loadStories();
+  }
+
+  if(page==="inbox") loadInbox();
+  if(page==="profile") openProfile(currentUser?.id);
+  if(page==="post") updatePostNotice();
+  if(page==="ai") updateAINotice();
+}
+
+function updateAuthButton(){
+  const button = $("authButton");
+  if(!button) return;
+
+  if(currentUser){
+    button.textContent = "Log out";
+    button.onclick = logout;
+  }else{
+    button.textContent = "Log in";
+    button.onclick = openAuth;
+  }
+}
+
+function updatePostNotice(){
+  $("postNotice").textContent = currentUser
+    ? "You are logged in. Choose a photo or video to publish."
+    : "Log in to upload photos and videos.";
+}
+
+function updateAINotice(){
+  $("aiLoginNotice").textContent = currentUser
+    ? "You are logged in. Select an image to begin."
+    : "Log in to use AI Photo Studio.";
+}
+
+/* ---------- AUTHENTICATION ---------- */
+
+function openAuth(){
+  showModal("Welcome to MAHI BABY",`
+    <div class="tabs">
+      <button class="tab active" id="loginTab" onclick="authForm('login')">Login</button>
+      <button class="tab" id="signupTab" onclick="authForm('signup')">Sign up</button>
+    </div>
+    <div id="authFormArea"></div>
+  `);
+  authForm("login");
+}
+
+function authForm(mode){
+  const signup = mode==="signup";
+
+  $("authFormArea").innerHTML = `
+    ${signup ? `
+      <div class="field">
+        <label>Display name</label>
+        <input id="authName" placeholder="Your name" maxlength="50">
+      </div>
+    `:""}
+    <div class="field">
+      <label>Email</label>
+      <input id="authEmail" type="email" autocomplete="email" placeholder="Email address">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="authPassword" type="password" autocomplete="${signup?"new-password":"current-password"}" placeholder="Password">
+    </div>
+    <button class="btn" style="width:100%" onclick="submitAuth('${mode}')">
+      ${signup?"Create account":"Log in"}
+    </button>
+    <p class="muted small" style="margin-top:12px">
+      Use an email address you can access.
+    </p>
+  `;
+
+  $("loginTab")?.classList.toggle("active",!signup);
+  $("signupTab")?.classList.toggle("active",signup);
+}
+
+async function submitAuth(mode){
+  const email = $("authEmail")?.value.trim();
+  const password = $("authPassword")?.value;
+  const name = $("authName")?.value.trim();
+
+  if(!email || !password){
+    notify("Enter email and password.");
+    return;
+  }
+
+  if(mode==="signup" && !name){
+    notify("Enter your display name.");
+    return;
+  }
+
+  try{
+    let result;
+
+    if(mode==="signup"){
+      result = await db.auth.signUp({
+        email,
+        password,
+        options:{
+          data:{display_name:name}
+        }
+      });
+    }else{
+      result = await db.auth.signInWithPassword({
+        email,password
+      });
+    }
+
+    if(result.error) throw result.error;
+
+    if(mode==="signup" && !result.data.session){
+      notify("Account created. Check your email if confirmation is required.");
+      return;
+    }
+
+    closeModal();
+    await refreshAuth();
+    notify(mode==="signup"?"Account created!":"Welcome back!");
+  }catch(error){
+    console.error(error);
+    notify(error.message || "Authentication failed.");
+  }
+}
+
+async function logout(){
+  if(!currentUser) return;
+
+  const {error} = await db.auth.signOut();
+  if(error){
+    notify(error.message);
+    return;
+  }
+
+  currentUser = null;
+  currentProfile = null;
+  profileCache.clear();
+  signedUrlCache.clear();
+
+  await refreshAuth();
+  notify("Logged out.");
+  go("home");
+}
+
 async function refreshAuth(){
- const {data,error}=await safe(db.auth.getSession());if(error)throw error;
- currentUser=data.session?.user||null;currentProfile=currentUser?await getProfile(currentUser.id):null;
- $('authTop').textContent=currentUser?'☺':'⇥';$('composerAvatar').textContent=currentProfile?initials(currentProfile.display_name):'M';
- $('composerPrompt').textContent=currentUser?'Share something with everyone':'Sign in to create a post';
+  const {data,error} = await db.auth.getSession();
+  if(error) console.error(error);
+
+  currentUser = data.session?.user || null;
+  currentProfile = null;
+
+  if(currentUser){
+    await loadCurrentProfile();
+  }
+
+  updateAuthButton();
+  updatePostNotice();
+  updateAINotice();
 }
+
+/* ---------- FEED ---------- */
+
 async function loadFeed(){
- const request=++feedRequest,box=$('feedGrid');box.innerHTML='<div class="empty">Loading posts…</div>';
- try{
-  const {data,error}=await safe(db.from('photo_posts').select('*').order('created_at',{ascending:false}).limit(80));
-  if(request!==feedRequest)return;if(error)throw error;
-  feedPosts=data||[];
-  if(!feedPosts.length){box.innerHTML='<div class="panel empty">No posts yet. Be the first to share something.</div>';return}
-  const cards=await Promise.all(feedPosts.map(async p=>{try{return await renderPost(p)}catch(e){console.error('Post render:',p.id,e);return `<article class="panel post"><div class="post-caption">This post could not be displayed. ${esc(e.message)}</div></article>`}}));
-  if(request===feedRequest)box.innerHTML=cards.join('');
- }catch(e){if(request===feedRequest)box.innerHTML=`<div class="panel empty"><b>Feed could not load</b><p>${esc(e.message||'Unknown error')}</p><button class="secondary" onclick="loadFeed()">Try again</button></div>`}
+  const grid = $("feedGrid");
+  if(!grid) return;
+
+  grid.innerHTML = `<div class="empty">Loading posts…</div>`;
+
+  let query = db
+    .from("photo_posts")
+    .select("id,user_id,storage_path,caption,created_at,media_type")
+    .order("created_at",{ascending:false})
+    .limit(40);
+
+  const {data,error} = await query;
+
+  if(error){
+    console.error(error);
+    grid.innerHTML = `<div class="empty">Could not load posts. Check database permissions.</div>`;
+    return;
+  }
+
+  feedPosts = data || [];
+
+  if(feedMode==="trending"){
+    feedPosts.sort((a,b)=>
+      new Date(b.created_at)-new Date(a.created_at)
+    );
+  }
+
+  if(!feedPosts.length){
+    grid.innerHTML = `<div class="empty">No posts yet. Be the first to share a moment!</div>`;
+    return;
+  }
+
+  grid.innerHTML = "";
+
+  for(const post of feedPosts){
+    const element = await renderPost(post);
+    grid.appendChild(element);
+  }
 }
+
 async function renderPost(post){
- const [p,url,likeRes,commentRes]=await Promise.all([
-  getProfile(post.user_id),signed(post.storage_path),
-  safe(db.from('photo_likes').select('id',{count:'exact',head:true}).eq('post_id',post.id)).catch(()=>({count:0})),
-  safe(db.from('photo_comments').select('id',{count:'exact',head:true}).eq('post_id',post.id)).catch(()=>({count:0}))
- ]);
- let liked=false,saved=false;
- if(currentUser){const [l,s]=await Promise.all([
-  safe(db.from('photo_likes').select('id').eq('post_id',post.id).eq('user_id',currentUser.id).maybeSingle()).catch(()=>({data:null})),
-  safe(db.from('photo_saves').select('id').eq('post_id',post.id).eq('user_id',currentUser.id).maybeSingle()).catch(()=>({data:null}))
- ]);liked=!!l.data;saved=!!s.data}
- const media=url?(post.media_type==='video'?`<video class="post-media" src="${esc(url)}" controls playsinline></video>`:`<img class="post-media" src="${esc(url)}" alt="Post" loading="lazy">`):`<div class="empty">Media unavailable</div>`;
- const date=post.created_at?new Date(post.created_at).toLocaleString():'';
- return `<article class="panel post" id="post-${esc(post.id)}">
- <div class="post-head">${avatarHTML(p,'sm')}<div><div class="user-link" onclick="goProfile('${esc(post.user_id)}')">${esc(p.display_name||'Member')}</div><div class="tiny muted" onclick="goProfile('${esc(post.user_id)}')">@${esc(p.username||'member')} · ${esc(date)}</div></div><button class="icon-btn post-menu" onclick="sharePost('${esc(post.id)}')" title="Share">↗</button></div>
- ${media}${post.caption?`<div class="post-caption">${esc(post.caption)}</div>`:''}
- <div class="post-actions"><button class="action ${liked?'active':''}" onclick="toggleLike('${esc(post.id)}',this)">${liked?'♥':'♡'}</button><span class="action-label" id="likes-${esc(post.id)}">${likeRes.count||0} likes</span><button class="action" onclick="focusComment('${esc(post.id)}')">▢</button><span class="action-label">${commentRes.count||0} comments</span><button class="action" style="margin-left:auto" onclick="toggleSave('${esc(post.id)}',this)">${saved?'🔖':'♧'}</button></div>
- <div class="post-meta">Post · Public</div><div class="comments"><div class="comment-list" id="comments-${esc(post.id)}"></div><div class="comment-form"><input id="commentInput-${esc(post.id)}" placeholder="${currentUser?'Add a comment…':'Sign in to comment'}" onkeydown="if(event.key==='Enter')addComment('${esc(post.id)}')"><button onclick="addComment('${esc(post.id)}')">Post</button></div></div>
- </article>`
+  const profile = await getProfile(post.user_id);
+  const url = await signed(post.storage_path);
+  const type = mediaType(post.storage_path,post.media_type);
+
+  const card = document.createElement("article");
+  card.className = "panel post";
+  card.dataset.postId = post.id;
+
+  const avatar = profile.avatar_url || avatarFallback(profile.display_name);
+
+  let media = type==="video"
+    ? `<video class="post-media" src="${escapeHTML(url)}" controls playsinline preload="none"></video>`
+    : `<img class="post-media" src="${escapeHTML(url)}" loading="lazy" alt="Post" onclick="openViewer('${escapeHTML(url)}')">`;
+
+  card.innerHTML = `
+    <div class="post-header row between">
+      <div class="row">
+        <img class="avatar" src="${escapeHTML(avatar)}" alt="">
+        <div>
+          <strong>${escapeHTML(profile.display_name || "User")}</strong>
+          <div class="muted small">@${escapeHTML(profile.username || "member")} · ${timeAgo(post.created_at)}</div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="openPostMenu('${post.id}','${post.user_id}')">⋯</button>
+    </div>
+    ${media}
+    <div class="post-caption">${escapeHTML(post.caption || "")}</div>
+    <div class="post-actions">
+      <button onclick="toggleLike('${post.id}',this)">♡ Like</button>
+      <button onclick="openComments('${post.id}')">▢ Comment</button>
+      <button onclick="toggleSave('${post.id}',this)">☆ Save</button>
+      <button onclick="sharePost('${post.id}')">↗ Share</button>
+    </div>
+  `;
+
+  const likeButton = card.querySelector(".post-actions button");
+  const {count:likes} = await db
+    .from("photo_likes")
+    .select("*",{count:"exact",head:true})
+    .eq("post_id",post.id);
+
+  const {count:comments} = await db
+    .from("photo_comments")
+    .select("*",{count:"exact",head:true})
+    .eq("post_id",post.id);
+
+  if(currentUser){
+    const {data:liked} = await db
+      .from("photo_likes")
+      .select("id")
+      .eq("post_id",post.id)
+      .eq("user_id",currentUser.id)
+      .maybeSingle();
+
+    const {data:saved} = await db
+      .from("photo_saves")
+      .select("id")
+      .eq("post_id",post.id)
+      .eq("user_id",currentUser.id)
+      .maybeSingle();
+
+    if(liked){
+      likeButton.textContent = "♥ "+(likes || 0);
+      likeButton.dataset.active = "true";
+    }else{
+      likeButton.textContent = "♡ "+(likes || 0);
+    }
+
+    const saveButton = card.querySelectorAll(".post-actions button")[2];
+    saveButton.textContent = saved ? "★ Saved" : "☆ Save";
+  }else{
+    likeButton.textContent = "♡ "+(likes || 0);
+  }
+
+  card.querySelectorAll(".post-actions button")[1].textContent =
+    "▢ Comment "+(comments || 0);
+
+  return card;
 }
-async function toggleLike(id,btn){
- if(!currentUser)return toast('Please sign in first');
- btn.disabled=true;try{
-  const {data}=await db.from('photo_likes').select('id').eq('post_id',id).eq('user_id',currentUser.id).maybeSingle();
-  if(data){const {error}=await db.from('photo_likes').delete().eq('id',data.id);if(error)throw error;btn.textContent='♡';btn.classList.remove('active');}
-  else{const {error}=await db.from('photo_likes').insert({post_id:id,user_id:currentUser.id});if(error)throw error;btn.textContent='♥';btn.classList.add('active')}
-  const {count,error}=await db.from('photo_likes').select('id',{count:'exact',head:true}).eq('post_id',id);if(error)throw error;$('likes-'+id).textContent=(count||0)+' likes';
- }catch(e){toast(e.message)}finally{btn.disabled=false}
+
+async function setFeedMode(mode){
+  feedMode = mode;
+  $("latestTab")?.classList.toggle("active",mode==="latest");
+  $("trendingTab")?.classList.toggle("active",mode==="trending");
+  await loadFeed();
 }
-async function toggleSave(id,btn){
- if(!currentUser)return toast('Please sign in first');btn.disabled=true;
- try{const {data}=await db.from('photo_saves').select('id').eq('post_id',id).eq('user_id',currentUser.id).maybeSingle();
- if(data){const {error}=await db.from('photo_saves').delete().eq('id',data.id);if(error)throw error;btn.textContent='♧'}
- else{const {error}=await db.from('photo_saves').insert({post_id:id,user_id:currentUser.id});if(error)throw error;btn.textContent='🔖'}
- }catch(e){toast(e.message)}finally{btn.disabled=false}
-}
-function focusComment(id){const el=$('commentInput-'+id);el?.focus();el?.scrollIntoView({behavior:'smooth',block:'center'})}
-async function addComment(id){
- if(!currentUser)return toast('Please sign in to comment');const input=$('commentInput-'+id),content=input.value.trim();if(!content)return;
- input.disabled=true;try{const {error}=await db.from('photo_comments').insert({post_id:id,user_id:currentUser.id,content});if(error)throw error;input.value='';toast('Comment posted');await loadComments(id)}catch(e){toast(e.message)}finally{input.disabled=false}
-}
-async function loadComments(id){
- const box=$('comments-'+id);if(!box)return;box.innerHTML='<span class="small muted">Loading comments…</span>';
- try{const {data,error}=await db.from('photo_comments').select('*').eq('post_id',id).order('created_at',{ascending:true}).limit(30);if(error)throw error;
- const rows=await Promise.all((data||[]).map(async c=>{const p=await getProfile(c.user_id);return `<div class="comment"><b class="user-link" onclick="goProfile('${esc(c.user_id)}')">${esc(p.display_name||'Member')}</b> ${esc(c.content)}</div>`}));
- box.innerHTML=rows.join('')||'<span class="small muted">No comments yet.</span>'
- }catch(e){box.innerHTML=`<span class="small muted">${esc(e.message)}</span>`}
-}
-async function openPostModal(){
- if(!currentUser){showPage('auth');return toast('Sign in to create a post')}
- $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Create a post</h3><button class="close" onclick="closeModal()">×</button></div><label>Photo or video</label><input class="field" type="file" id="postFile" accept="image/*,video/*"><label>Caption</label><textarea class="field" id="postCaption" rows="4" placeholder="Write something…"></textarea><button class="primary" id="publishBtn" style="width:100%;margin-top:14px" onclick="publishPost()">Publish</button></div></div>`
-}
-function closeModal(){$('modalRoot').innerHTML=''}
+
+$("latestTab")?.addEventListener("click",()=>setFeedMode("latest"));
+$("trendingTab")?.addEventListener("click",()=>setFeedMode("trending"));
+
+/* ---------- CREATE POST ---------- */
+
 async function publishPost(){
- const file=$('postFile')?.files?.[0],caption=$('postCaption')?.value?.trim()||'';if(!file)return toast('Choose a photo or video');
- if(file.size>80*1024*1024)return toast('File must be smaller than 80 MB');
- const btn=$('publishBtn');btn.disabled=true;btn.textContent='Uploading…';
- try{const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase();const path=`posts/${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
- const {error:upErr}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||undefined});if(upErr)throw upErr;
- const media_type=file.type.startsWith('video/')?'video':'image';
- const {error}=await db.from('photo_posts').insert({user_id:currentUser.id,storage_path:path,caption,media_type});if(error){await db.storage.from(BUCKET).remove([path]);throw error}
- closeModal();toast('Post published');await loadFeed();
- }catch(e){toast(e.message);btn.disabled=false;btn.textContent='Publish'}
+  if(!currentUser){
+    openAuth();
+    return;
+  }
+
+  const file = $("postFile").files[0];
+  const caption = $("postCaption").value.trim();
+
+  if(!file){
+    notify("Choose a photo or video.");
+    return;
+  }
+
+  const button = $("postPage").querySelector(".btn");
+
+  try{
+    setButtonLoading(button,true,"Uploading…");
+
+    const path = await uploadFile(file,"posts");
+
+    const {error} = await db.from("photo_posts").insert({
+      user_id:currentUser.id,
+      storage_path:path,
+      caption,
+      media_type:file.type.startsWith("video/")?"video":"image"
+    });
+
+    if(error){
+      await db.storage.from(BUCKET).remove([path]);
+      throw error;
+    }
+
+    $("postFile").value = "";
+    $("postCaption").value = "";
+    notify("Post published!");
+    go("home");
+    await loadFeed();
+  }catch(error){
+    console.error(error);
+    notify(error.message || "Could not publish post.");
+  }finally{
+    setButtonLoading(button,false);
+  }
 }
-async function loadStories(){
- const row=$('storyRow');try{
- const {data,error}=await db.from('stories').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(60);if(error)throw error;
- storyItems=data||[];const ownerIds=[...new Set(storyItems.map(s=>s.user_id))];const profs=await Promise.all(ownerIds.map(getProfile));const map=Object.fromEntries(profs.map(p=>[p.user_id,p]));
- let html=currentUser?`<div class="story-person create-story" onclick="openStoryUpload()"><div class="story-ring"><div class="fallback">＋</div></div>Your story</div>`:'';
- const seen=new Set();for(const s of storyItems){if(seen.has(s.user_id))continue;seen.add(s.user_id);const p=map[s.user_id]||{};html+=`<div class="story-person" onclick="viewStory('${esc(s.id)}')"><div class="story-ring">${p.avatar_url?`<img src="${esc(p.avatar_url)}">`:`<div class="fallback">${esc(initials(p.display_name))}</div>`}</div>${esc(p.display_name||p.username||'Member')}</div>`}
- row.innerHTML=html||'<div class="empty">No active stories yet</div>';
- }catch(e){row.innerHTML=`<div class="empty">Stories unavailable: ${esc(e.message)}</div>`}
+
+/* ---------- LIKES ---------- */
+
+async function toggleLike(postId,button){
+  if(!currentUser){
+    openAuth();
+    return;
+  }
+
+  button.disabled = true;
+
+  try{
+    const {data:existing,error:findError} = await db
+      .from("photo_likes")
+      .select("id")
+      .eq("post_id",postId)
+      .eq("user_id",currentUser.id)
+      .maybeSingle();
+
+    if(findError) throw findError;
+
+    if(existing){
+      const {error} = await db
+        .from("photo_likes")
+        .delete()
+        .eq("id",existing.id);
+
+      if(error) throw error;
+      button.dataset.active = "false";
+    }else{
+      const {error} = await db
+        .from("photo_likes")
+        .insert({
+          post_id:postId,
+          user_id:currentUser.id
+        });
+
+      if(error) throw error;
+      button.dataset.active = "true";
+    }
+
+    const {count} = await db
+      .from("photo_likes")
+      .select("*",{count:"exact",head:true})
+      .eq("post_id",postId);
+
+    button.textContent =
+      (button.dataset.active==="true"?"♥ ":"♡ ")+(count || 0);
+  }catch(error){
+    console.error(error);
+    notify(error.message || "Like failed.");
+  }finally{
+    button.disabled = false;
+  }
 }
-function openStoryUpload(){
- $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Add a story</h3><button class="close" onclick="closeModal()">×</button></div><input class="field" type="file" id="storyFile" accept="image/*,video/*"><button class="primary" style="width:100%;margin-top:14px" onclick="uploadStory()">Share story</button></div></div>`
+
+/* ---------- SAVES ---------- */
+
+async function toggleSave(postId,button){
+  if(!currentUser){
+    openAuth();
+    return;
+  }
+
+  button.disabled = true;
+
+  try{
+    const {data:existing,error:findError} = await db
+      .from("photo_saves")
+      .select("id")
+      .eq("post_id",postId)
+      .eq("user_id",currentUser.id)
+      .maybeSingle();
+
+    if(findError) throw findError;
+
+    if(existing){
+      const {error} = await db
+        .from("photo_saves")
+        .delete()
+        .eq("id",existing.id);
+
+      if(error) throw error;
+      button.textContent = "☆ Save";
+    }else{
+      const {error} = await db
+        .from("photo_saves")
+        .insert({
+          post_id:postId,
+          user_id:currentUser.id
+        });
+
+      if(error) throw error;
+      button.textContent = "★ Saved";
+    }
+  }catch(error){
+    console.error(error);
+    notify(error.message || "Save failed.");
+  }finally{
+    button.disabled = false;
+  }
 }
-async function uploadStory(){
- const f=$('storyFile')?.files?.[0];if(!f)return toast('Choose a file');if(f.size>50*1024*1024)return toast('Maximum story size is 50 MB');
- try{const ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');const path=`stories/${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
- const {error:u}=await db.storage.from(BUCKET).upload(path,f,{contentType:f.type||undefined});if(u)throw u;
- const expires=new Date(Date.now()+24*60*60*1000).toISOString();const {error}=await db.from('stories').insert({user_id:currentUser.id,storage_path:path,media_type:f.type.startsWith('video/')?'video':'image',expires_at:expires});if(error)throw error;
- closeModal();toast('Story shared');await loadStories()
- }catch(e){toast(e.message)}
+
+/* ---------- COMMENTS ---------- */
+
+async function openComments(postId){
+  currentCommentsPost = postId;
+
+  showModal("Comments",`
+    <div id="commentList" class="stack">
+      <div class="empty">Loading comments…</div>
+    </div>
+    <div class="field">
+      <textarea id="commentText" placeholder="Write a comment…" maxlength="1000"></textarea>
+    </div>
+    <button class="btn" onclick="addComment()">Send comment</button>
+  `);
+
+  const {data,error} = await db
+    .from("photo_comments")
+    .select("id,user_id,content,created_at")
+    .eq("post_id",postId)
+    .order("created_at",{ascending:true})
+    .limit(100);
+
+  if(error){
+    $("commentList").innerHTML =
+      `<div class="empty">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  const list = $("commentList");
+  list.innerHTML = "";
+
+  if(!data?.length){
+    list.innerHTML = `<div class="empty">No comments yet.</div>`;
+    return;
+  }
+
+  for(const comment of data){
+    const profile = await getProfile(comment.user_id);
+    const item = document.createElement("div");
+    item.className = "person";
+    item.innerHTML = `
+      <img class="avatar small" src="${escapeHTML(profile.avatar_url || avatarFallback(profile.display_name))}">
+      <div class="person-info">
+        <strong>${escapeHTML(profile.display_name || "User")}</strong>
+        <small>${escapeHTML(comment.content)} · ${timeAgo(comment.created_at)}</small>
+      </div>
+    `;
+    list.appendChild(item);
+  }
 }
-async function viewStory(id){
- const s=storyItems.find(x=>x.id===id);if(!s)return;const [p,url]=await Promise.all([getProfile(s.user_id),signed(s.storage_path)]);
- if(!url)return toast('Story media unavailable');
- const media=s.media_type==='video'?`<video src="${esc(url)}" autoplay controls playsinline></video>`:`<img src="${esc(url)}">`;
- $('storyRoot').innerHTML=`<div class="story-viewer" onclick="if(event.target===this)closeStory()"><div class="story-box">${media}<div class="story-overlay">${avatarHTML(p,'sm')}<b>${esc(p.display_name||'Member')}</b>${currentUser&&currentUser.id===s.user_id?`<button class="secondary" onclick="showStoryViewers('${esc(s.id)}')">Viewers</button>`:''}<button class="close" onclick="closeStory()">×</button></div></div></div>`;
- if(currentUser&&currentUser.id!==s.user_id){const {error}=await db.rpc('record_story_view',{p_story_id:s.id});if(error)console.warn('Story view not recorded:',error.message)}
+
+async function addComment(){
+  if(!currentUser){
+    openAuth();
+    return;
+  }
+
+  const content = $("commentText")?.value.trim();
+  if(!content) return notify("Write a comment first.");
+
+  const {error} = await db.from("photo_comments").insert({
+    post_id:currentCommentsPost,
+    user_id:currentUser.id,
+    content
+  });
+
+  if(error){
+    notify(error.message);
+    return;
+  }
+
+  await openComments(currentCommentsPost);
+  notify("Comment added.");
 }
-function closeStory(){$('storyRoot').innerHTML=''}
-async function showStoryViewers(id){
- try{const {data,error}=await db.from('story_views').select('viewer_id,viewed_at').eq('story_id',id).order('viewed_at',{ascending:false});if(error)throw error;
- const people=await Promise.all((data||[]).map(async v=>({v,p:await getProfile(v.viewer_id)})));
- $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Story viewers (${people.length})</h3><button class="close" onclick="closeModal()">×</button></div><div class="viewer-list">${people.map(({v,p})=>`<div class="viewer-row">${avatarHTML(p,'sm')}<div><b class="user-link" onclick="closeModal();goProfile('${esc(v.viewer_id)}')">${esc(p.display_name||'Member')}</b><div class="tiny muted">@${esc(p.username||'member')}</div></div></div>`).join('')||'<div class="empty">No viewers yet</div>'}</div></div></div>`
- }catch(e){toast('Could not load viewers: '+e.message)}
+
+/* ---------- POST MENU / SHARE ---------- */
+
+function openPostMenu(postId,userId){
+  const isOwner = currentUser?.id===userId;
+
+  showModal("Post options",`
+    <div class="stack">
+      <button class="btn soft" onclick="sharePost('${postId}')">Share post</button>
+      ${isOwner ? `<button class="btn outline" onclick="editCaption('${postId}')">Edit caption</button>`:""}
+      ${isOwner ? `<button class="btn outline" onclick="deletePost('${postId}')">Delete post</button>`:""}
+      <button class="btn outline" onclick="closeModal()">Close</button>
+    </div>
+  `);
 }
-function debouncedSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,350)}
-async function searchUsers(){
- const q=$('searchInput')?.value?.trim()||'';const box=$('searchResults');if(!q){box.innerHTML='';return}
- box.innerHTML='<div class="empty">Searching…</div>';
- try{const {data,error}=await db.from('profiles').select('user_id,display_name,username,avatar_path,bio').or(`display_name.ilike.%${q.replace(/[%_,]/g,'')}%,username.ilike.%${q.replace(/[%_,]/g,'')}%`).limit(30);if(error)throw error;
- const rows=await Promise.all((data||[]).map(async p=>{p.avatar_url=await signed(p.avatar_path);return `<div class="result" onclick="goProfile('${esc(p.user_id)}')">${avatarHTML(p,'sm')}<div><b>${esc(p.display_name||'Member')}</b><div class="tiny muted">@${esc(p.username||'member')}</div></div></div>`}));
- box.innerHTML=rows.join('')||'<div class="empty">No users found</div>'
- }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+
+async function sharePost(postId){
+  const url = location.origin+location.pathname+"#post-"+postId;
+
+  try{
+    if(navigator.share){
+      await navigator.share({
+        title:"MAHI BABY post",
+        text:"Check out this post!",
+        url
+      });
+    }else if(navigator.clipboard){
+      await navigator.clipboard.writeText(url);
+      notify("Post link copied.");
+    }else{
+      notify("Sharing is not available on this browser.");
+    }
+  }catch(error){
+    if(error.name!=="AbortError") notify("Could not share this post.");
+  }
 }
-async function openProfile(id){
- if(!id)return;showProfilePage();
- const box=$('profileContent');box.innerHTML='<div class="panel empty">Loading profile…</div>';
- try{const p=await getProfile(id);const [postsRes,countRes]=await Promise.all([
-  db.from('photo_posts').select('*').eq('user_id',id).order('created_at',{ascending:false}).limit(90),
-  db.from('photo_posts').select('id',{count:'exact',head:true}).eq('user_id',id)
- ]);if(postsRes.error)throw postsRes.error;
- const posts=postsRes.data||[];const isMe=currentUser?.id===id;const images=await Promise.all(posts.map(async post=>({post,url:await signed(post.storage_path)})));
- box.innerHTML=`<div class="panel"><div class="profile-cover"></div><div class="profile-main"><div class="profile-top">${avatarHTML(p,'lg')}<div class="profile-info"><h2 style="margin:0;color:var(--plum)">${esc(p.display_name||'Member')}</h2><div class="muted">@${esc(p.username||'member')}</div></div>${isMe?`<button class="secondary" onclick="editProfile()">Edit profile</button>`:`<button class="primary" onclick="startDirectChat('${esc(id)}')">Message</button>`}</div><div class="profile-stats"><span><b>${countRes.count||posts.length}</b> posts</span></div><p>${esc(p.bio||'')}</p>${p.website?`<a class="user-link" href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website)}</a>`:''}<div class="profile-grid">${images.map(({post,url})=>url?`<img src="${esc(url)}" onclick="openSinglePost('${esc(post.id)}')" loading="lazy">`:`<div class="empty">Media unavailable</div>`).join('')}</div></div></div>`;
- }catch(e){box.innerHTML=`<div class="panel empty">${esc(e.message)}<button class="secondary" onclick="openProfile('${esc(id)}')">Retry</button></div>`}
+
+async function editCaption(postId){
+  const post = feedPosts.find(p=>p.id===postId);
+  if(!post) return notify("Post not found.");
+
+  showModal("Edit caption",`
+    <textarea id="editCaptionText" maxlength="2200">${escapeHTML(post.caption || "")}</textarea>
+    <button class="btn" style="margin-top:12px" onclick="saveCaption('${postId}')">Save caption</button>
+  `);
 }
-function showProfilePage(){['home','search','messages','saved','auth'].forEach(p=>$(p+'Page')?.classList.add('hidden'));$('profilePage').classList.remove('hidden');document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page==='profile'))}
+
+async function saveCaption(postId){
+  const caption = $("editCaptionText").value.trim();
+
+  const {error} = await db
+    .from("photo_posts")
+    .update({caption})
+    .eq("id",postId)
+    .eq("user_id",currentUser.id);
+
+  if(error){
+    notify(error.message);
+    return;
+  }
+
+  closeModal();
+  notify("Caption updated.");
+  await loadFeed();
+}
+
+async function deletePost(postId){
+  if(!currentUser) return;
+  if(!confirm("Delete this post permanently?")) return;
+
+  const {data:post,error:readError} = await db
+    .from("photo_posts")
+    .select("id,user_id,storage_path")
+    .eq("id",postId)
+    .maybeSingle();
+
+  if(readError || !post){
+    notify(readError?.message || "Post not found.");
+    return;
+  }
+
+  if(post.user_id!==currentUser.id){
+    notify("You cannot delete this post.");
+    return;
+  }
+
+  const {error} = await db
+    .from("photo_posts")
+    .delete()
+    .eq("id",postId)
+    .eq("user_id",currentUser.id);
+
+  if(error){
+    notify(error.message);
+    return;
+  }
+
+  if(post.storage_path){
+    const {error:storageError} = await db.storage
+      .from(BUCKET)
+      .remove([post.storage_path]);
+
+    if(storageError) console.warn("Storage cleanup failed:",storageError);
+  }
+
+  closeModal();
+  notify("Post deleted.");
+  await loadFeed();
+}
+
+/* ---------- PEOPLE / POST SEARCH ---------- */
+
+function switchExplore(mode,button){
+  exploreMode = mode;
+
+  document.querySelectorAll("#explorePage .tab").forEach(tab=>{
+    tab.classList.remove("active");
+  });
+
+  button?.classList.add("active");
+
+  $("peopleResults").classList.toggle("hidden",mode!=="people");
+  $("postSearchResults").classList.toggle("hidden",mode!=="posts");
+
+  $("searchInput").placeholder =
+    mode==="people" ? "Search people…" : "Search posts by caption…";
+}
+
+async function runExploreSearch(){
+  const term = $("searchInput").value.trim();
+
+  if(!term){
+    notify("Enter something to search.");
+    return;
+  }
+
+  if(exploreMode==="people"){
+    await searchPeople(term);
+  }else{
+    await searchPosts(term);
+  }
+}
+
+async function searchPeople(term){
+  const target = $("peopleResults");
+  target.innerHTML = `<div class="empty">Searching people…</div>`;
+
+  const safe = term.replace(/[%_,()]/g," ").trim();
+  if(!safe) return;
+
+  const {data,error} = await db
+    .from("profiles")
+    .select("user_id,display_name,username,bio,avatar_path")
+    .or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`)
+    .limit(30);
+
+  if(error){
+    target.innerHTML = `<div class="empty">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  target.innerHTML = "";
+
+  if(!data?.length){
+    target.innerHTML = `<div class="empty">No people found.</div>`;
+    return;
+  }
+
+  for(const profile of data){
+    const avatar = profile.avatar_path
+      ? await signed(profile.avatar_path)
+      : avatarFallback(profile.display_name);
+
+    const item = document.createElement("div");
+    item.className = "person";
+    item.innerHTML = `
+      <img class="avatar" src="${escapeHTML(avatar)}">
+      <div class="person-info">
+        <strong>${escapeHTML(profile.display_name || "User")}</strong>
+        <small>@${escapeHTML(profile.username || "member")}</small>
+      </div>
+      <button class="btn small">View</button>
+    `;
+
+    item.querySelector("button").onclick =
+      ()=>openProfile(profile.user_id);
+
+    target.appendChild(item);
+  }
+}
+
+async function searchPosts(term){
+  const target = $("postSearchResults");
+  target.innerHTML = `<div class="empty">Searching posts…</div>`;
+
+  const safe = term.replace(/[%_,()]/g," ").trim();
+  if(!safe) return;
+
+  const {data,error} = await db
+    .from("photo_posts")
+    .select("id,user_id,storage_path,caption,created_at,media_type")
+    .ilike("caption",`%${safe}%`)
+    .order("created_at",{ascending:false})
+    .limit(30);
+
+  if(error){
+    target.innerHTML = `<div class="empty">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  target.innerHTML = "";
+
+  if(!data?.length){
+    target.innerHTML = `<div class="empty">No matching posts found.</div>`;
+    return;
+  }
+
+  for(const post of data){
+    const card = await renderPost(post);
+    target.appendChild(card);
+  }
+}
+
+/* ---------- PROFILE ---------- */
+
+async function openProfile(userId){
+  if(!userId){
+    $("profileContent").innerHTML =
+      `<div class="empty">Log in to view your profile.</div>`;
+    return;
+  }
+
+  currentProfileId = userId;
+  const container = $("profileContent");
+  container.innerHTML = `<div class="empty">Loading profile…</div>`;
+
+  const profile = await getProfile(userId);
+
+  const {data:posts,error} = await db
+    .from("photo_posts")
+    .select("id,user_id,storage_path,caption,created_at,media_type")
+    .eq("user_id",userId)
+    .order("created_at",{ascending:false})
+    .limit(60);
+
+  if(error){
+    container.innerHTML =
+      `<div class="empty">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  const isOwn = currentUser?.id===userId;
+  const avatar = profile.avatar_url || avatarFallback(profile.display_name);
+
+  container.innerHTML = `
+    <div class="profile-head">
+      <img class="avatar large" src="${escapeHTML(avatar)}">
+      <div style="flex:1;min-width:180px">
+        <h2 style="margin:0 0 5px">${escapeHTML(profile.display_name || "User")}</h2>
+        <div class="muted small">@${escapeHTML(profile.username || "member")}</div>
+        <div class="profile-stats">
+          <span><strong>${posts?.length || 0}</strong> Posts</span>
+        </div>
+      </div>
+      ${isOwn
+        ? `<button class="btn soft" onclick="editProfile()">Edit profile</button>`
+        : `<button class="btn soft" onclick="startDirect('${userId}')">Message</button>`
+      }
+    </div>
+    <p>${escapeHTML(profile.bio || "")}</p>
+    ${profile.website ? `<p><a href="${escapeHTML(profile.website)}" target="_blank" rel="noopener">${escapeHTML(profile.website)}</a></p>`:""}
+    <div class="section-title"><h2>Posts</h2></div>
+    <div id="profileGrid" class="profile-grid"></div>
+  `;
+
+  const grid = $("profileGrid");
+
+  for(const post of (posts || [])){
+    const url = await signed(post.storage_path);
+    const type = mediaType(post.storage_path,post.media_type);
+
+    const media = document.createElement(type==="video"?"video":"img");
+    media.src = url;
+    media.loading = "lazy";
+    media.style.cursor = "pointer";
+
+    if(type==="video"){
+      media.muted = true;
+      media.playsInline = true;
+      media.controls = true;
+    }else{
+      media.alt = "Profile post";
+      media.onclick = ()=>openViewer(url);
+    }
+
+    grid.appendChild(media);
+  }
+
+  if(!posts?.length){
+    grid.innerHTML = `<div class="empty">No posts yet.</div>`;
+  }
+}
+
 function editProfile(){
- const p=currentProfile||{};$('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Edit profile</h3><button class="close" onclick="closeModal()">×</button></div><label>Display name</label><input class="field" id="editName" value="${esc(p.display_name||'')}"><label>Username</label><input class="field" id="editUsername" value="${esc(p.username||'')}"><label>Bio</label><textarea class="field" id="editBio" rows="3">${esc(p.bio||'')}</textarea><label>Website</label><input class="field" id="editWebsite" value="${esc(p.website||'')}"><label>Profile photo</label><input class="field" type="file" id="editAvatar" accept="image/*"><button class="primary" style="width:100%;margin-top:14px" onclick="saveProfile()">Save changes</button></div></div>`
+  if(!currentUser) return openAuth();
+
+  const p = currentProfile || {};
+
+  showModal("Edit profile",`
+    <div class="field">
+      <label>Display name</label>
+      <input id="profileName" maxlength="50" value="${escapeHTML(p.display_name || "")}">
+    </div>
+    <div class="field">
+      <label>Username</label>
+      <input id="profileUsername" maxlength="30" value="${escapeHTML(p.username || "")}">
+    </div>
+    <div class="field">
+      <label>Bio</label>
+      <textarea id="profileBio" maxlength="300">${escapeHTML(p.bio || "")}</textarea>
+    </div>
+    <div class="field">
+      <label>Website</label>
+      <input id="profileWebsite" type="url" value="${escapeHTML(p.website || "")}">
+    </div>
+    <div class="field">
+      <label>Profile photo</label>
+      <input id="profileAvatar" type="file" accept="image/*">
+    </div>
+    <button class="btn" onclick="saveProfile()">Save changes</button>
+  `);
 }
+
 async function saveProfile(){
- const display_name=$('editName').value.trim(),username=$('editUsername').value.trim().replace(/^@/,'').toLowerCase(),bio=$('editBio').value.trim(),website=$('editWebsite').value.trim();if(!display_name||!username)return toast('Name and username are required');
- try{let avatar_path=currentProfile?.avatar_path;const f=$('editAvatar').files[0];if(f){const ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');avatar_path=`avatars/${currentUser.id}/${Date.now()}.${ext}`;const {error}=await db.storage.from(BUCKET).upload(avatar_path,f,{upsert:true,contentType:f.type||undefined});if(error)throw error}
- const row={user_id:currentUser.id,display_name,username,bio,website,avatar_path,updated_at:new Date().toISOString()};const {error}=await db.from('profiles').upsert(row,{onConflict:'user_id'});if(error)throw error;
- profileCache={};currentProfile=await getProfile(currentUser.id);closeModal();toast('Profile updated');openProfile(currentUser.id);loadFeed()
- }catch(e){toast(e.message)}
+  if(!currentUser) return openAuth();
+
+  const display_name = $("profileName").value.trim();
+  const username = $("profileUsername").value.trim()
+    .toLowerCase().replace(/[^a-z0-9_.]/g,"");
+  const bio = $("profileBio").value.trim();
+  const website = $("profileWebsite").value.trim();
+  const file = $("profileAvatar").files[0];
+
+  if(!display_name){
+    notify("Display name is required.");
+    return;
+  }
+
+  if(username.length<3){
+    notify("Username must have at least 3 characters.");
+    return;
+  }
+
+  try{
+    let avatar_path = currentProfile?.avatar_path || null;
+
+    if(file){
+      if(!file.type.startsWith("image/")){
+        throw new Error("Choose an image file.");
+      }
+      avatar_path = await uploadFile(file,"avatars");
+    }
+
+    const payload = {
+      user_id:currentUser.id,
+      display_name,
+      username,
+      bio,
+      website,
+      avatar_path,
+      updated_at:new Date().toISOString()
+    };
+
+    const {error} = await db
+      .from("profiles")
+      .upsert(payload,{onConflict:"user_id"});
+
+    if(error) throw error;
+
+    profileCache.delete(currentUser.id);
+    await loadCurrentProfile();
+
+    closeModal();
+    notify("Profile updated.");
+    await openProfile(currentUser.id);
+  }catch(error){
+    console.error(error);
+    notify(error.message || "Profile update failed.");
+  }
 }
-async function loadSaved(){
- const box=$('savedGrid');box.innerHTML='<div class="empty">Loading saved posts…</div>';if(!currentUser){box.innerHTML='<div class="panel empty">Sign in to view saved posts.</div>';return}
- try{const {data,error}=await db.from('photo_saves').select('post_id').eq('user_id',currentUser.id).order('id',{ascending:false});if(error)throw error;const ids=(data||[]).map(x=>x.post_id);if(!ids.length){box.innerHTML='<div class="panel empty">No saved posts yet.</div>';return}
- const {data:posts,error:e}=await db.from('photo_posts').select('*').in('id',ids);if(e)throw e;const html=await Promise.all((posts||[]).map(renderPost));box.innerHTML=html.join('')
- }catch(e){box.innerHTML=`<div class="panel empty">${esc(e.message)}</div>`}
+
+/* ---------- STORIES ---------- */
+
+async function loadStories(){
+  const container = $("stories");
+  if(!container) return;
+
+  const {data,error} = await db
+    .from("stories")
+    .select("id,user_id,storage_path,media_type,created_at,expires_at")
+    .gt("expires_at",new Date().toISOString())
+    .order("created_at",{ascending:false})
+    .limit(30);
+
+  if(error){
+    console.warn("Stories unavailable:",error.message);
+    container.innerHTML =
+      `<div class="empty">Stories are not configured yet.</div>`;
+    return;
+  }
+
+  container.innerHTML = "";
+
+  if(currentUser){
+    const add = document.createElement("div");
+    add.className = "story";
+    add.innerHTML = `
+      <div class="story-ring">
+        <img src="${escapeHTML(currentProfile?.avatar_url || avatarFallback(currentProfile?.display_name))}">
+      </div>
+      <small>＋ Your story</small>
+    `;
+    add.onclick = uploadStory;
+    container.appendChild(add);
+  }
+
+  const users = new Set();
+
+  for(const story of (data || [])){
+    if(users.has(story.user_id)) continue;
+    users.add(story.user_id);
+
+    const profile = await getProfile(story.user_id);
+    const item = document.createElement("div");
+    item.className = "story";
+
+    item.innerHTML = `
+      <div class="story-ring">
+        <img src="${escapeHTML(profile.avatar_url || avatarFallback(profile.display_name))}">
+      </div>
+      <small>${escapeHTML(profile.display_name || "User")}</small>
+    `;
+
+    item.onclick = ()=>viewStory(story);
+    container.appendChild(item);
+  }
 }
-async function sharePost(id){
- if(!currentUser)return toast('Sign in to share posts');const {data,error}=await db.from('conversations').select('id,title,kind').order('updated_at',{ascending:false}).limit(50);if(error)return toast(error.message);
- const convs=data||[];if(!convs.length)return toast('Start a chat first');
- $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-head"><h3>Share post in chat</h3><button class="close" onclick="closeModal()">×</button></div>${convs.map(c=>`<button class="secondary" style="display:block;width:100%;margin:7px 0;text-align:left" onclick="sendSharedPost('${esc(c.id)}','${esc(id)}')">${esc(c.title|| (c.kind==='group'?'Group chat':'Conversation'))}</button>`).join('')}</div></div>`
+
+async function uploadStory(){
+  if(!currentUser) return openAuth();
+
+  showModal("Add a story",`
+    <div class="field">
+      <label>Photo or video</label>
+      <input id="storyFile" type="file" accept="image/*,video/*">
+    </div>
+    <div class="field">
+      <label>Caption</label>
+      <input id="storyCaption" maxlength="500" placeholder="Add a caption">
+    </div>
+    <button class="btn" onclick="publishStory()">Share story</button>
+  `);
 }
-async function sendSharedPost(conversationId,postId){
- try{const {error}=await db.from('messages').insert({conversation_id:conversationId,sender_id:currentUser.id,content:'Shared a post',message_type:'post',shared_post_id:postId});if(error)throw error;closeModal();toast('Post shared');showPage('messages');activeChat=conversationId;loadMessages(conversationId)}catch(e){toast(e.message)}
+
+async function publishStory(){
+  if(!currentUser) return openAuth();
+
+  const file = $("storyFile").files[0];
+  const caption = $("storyCaption").value.trim();
+
+  if(!file) return notify("Choose a story file.");
+
+  try{
+    const path = await uploadFile(file,"stories");
+    const now = new Date();
+
+    const {error} = await db.from("stories").insert({
+      user_id:currentUser.id,
+      storage_path:path,
+      media_type:file.type.startsWith("video/")?"video":"image",
+      caption,
+      created_at:now.toISOString(),
+      expires_at:new Date(now.getTime()+24*60*60*1000).toISOString()
+    });
+
+    if(error){
+      await db.storage.from(BUCKET).remove([path]);
+      throw error;
+    }
+
+    closeModal();
+    await loadStories();
+    notify("Story shared.");
+  }catch(error){
+    console.error(error);
+    notify(error.message || "Story upload failed.");
+  }
 }
-async function loadChats(){
- const box=$('chatList');if(!currentUser){box.innerHTML='<div class="empty">Sign in to use messages</div>';return}
- box.innerHTML='<div class="empty">Loading…</div>';
- try{const {data:members,error}=await db.from('conversation_members').select('conversation_id').eq('user_id',currentUser.id);if(error)throw error;const ids=[...new Set((members||[]).map(x=>x.conversation_id))];if(!ids.length){box.innerHTML='<div class="empty">No conversations yet</div>';return}
- const {data:convs,error:e}=await db.from('conversations').select('*').in('id',ids).order('updated_at',{ascending:false});if(e)throw e;
- box.innerHTML=(convs||[]).map(c=>`<div class="chat-row" onclick="activeChat='${esc(c.id)}';loadMessages('${esc(c.id)}')"><div class="avatar sm">✉</div><div><b>${esc(c.title|| (c.kind==='group'?'Group chat':'Direct chat'))}</b><div class="tiny muted">${esc(c.kind||'chat')}</div></div></div>`).join('')
- }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+
+async function viewStory(story){
+  const url = await signed(story.storage_path);
+  const type = mediaType(story.storage_path,story.media_type);
+
+  openViewer(url,type);
 }
-async function loadMessages(id){
- activeChat=id;$('chatHead').textContent='Conversation';$('messageList').innerHTML='<div class="empty">Loading messages…</div>';
- try{const {data,error}=await db.from('messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true}).limit(150);if(error)throw error;chatMessages=data||[];
- const rows=await Promise.all(chatMessages.map(async m=>{const mine=m.sender_id===currentUser?.id;let shared='';if(m.shared_post_id){const {data:p}=await db.from('photo_posts').select('*').eq('id',m.shared_post_id).maybeSingle();if(p){const url=await signed(p.storage_path);shared=`<div class="shared-card"><b>Shared post</b>${url?`<img src="${esc(url)}">`:''}<div class="tiny muted">${esc(p.caption||'')}</div></div>`}}
- const reply=m.reply_to_message_id?`<div class="tiny muted">↳ Reply</div>`:'';return `<div class="bubble ${mine?'mine':''}">${reply}${esc(m.content||'')}${shared}${m.shared_post_id?`<button class="secondary" style="margin-top:6px" onclick="replyToShared('${esc(m.id)}','${esc(m.shared_post_id)}')">Reply to post</button>`:''}</div>`}));
- $('messageList').innerHTML=rows.join('')||'<div class="empty">Say hello 👋</div>';$('messageList').scrollTop=$('messageList').scrollHeight
- }catch(e){$('messageList').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+
+/* ---------- AI STUDIO PREVIEW ---------- */
+
+$("aiFile")?.addEventListener("change",event=>{
+  const file = event.target.files[0];
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")){
+    notify("Choose an image.");
+    return;
+  }
+
+  aiSelectedFile = file;
+
+  if(aiPreviewUrl) URL.revokeObjectURL(aiPreviewUrl);
+  aiPreviewUrl = URL.createObjectURL(file);
+
+  $("aiPreview").innerHTML =
+    `<img src="${aiPreviewUrl}" alt="Selected image" style="max-height:300px;object-fit:contain">`;
+});
+
+function runAIEdit(){
+  if(!currentUser){
+    openAuth();
+    return;
+  }
+
+  if(!aiSelectedFile){
+    notify("Select an image first.");
+    return;
+  }
+
+  if(!$("aiPrompt").value.trim()){
+    notify("Describe the edit you want.");
+    return;
+  }
+
+  notify("AI service is not connected yet. Part 3 will prepare the studio interface.");
 }
-async function sendMessage(){
- if(!currentUser)return toast('Sign in first');if(!activeChat)return toast('Choose a conversation');const input=$('messageInput'),content=input.value.trim();if(!content)return;
- try{const {error}=await db.from('messages').insert({conversation_id:activeChat,sender_id:currentUser.id,content,message_type:'text'});if(error)throw error;input.value='';await loadMessages(activeChat)}catch(e){toast(e.message)}
-}
-async function replyToShared(messageId,postId){
- const content=prompt('Write your reply about this post:');if(!content?.trim())return;
- try{const {error}=await db.from('messages').insert({conversation_id:activeChat,sender_id:currentUser.id,content:content.trim(),message_type:'text',shared_post_id:postId,reply_to_message_id:messageId});if(error)throw error;await loadMessages(activeChat)}catch(e){toast(e.message)}
-}
-async function newChat(){
- if(!currentUser)return toast('Sign in first');const username=prompt('Enter the exact username of the person:');if(!username?.trim())return;
- try{const {data:p,error}=await db.from('profiles').select('user_id').eq('username',username.trim().replace(/^@/,'').toLowerCase()).maybeSingle();if(error)throw error;if(!p)return toast('User not found');
- await startDirectChat(p.user_id)
- }catch(e){toast(e.message)}
-}
-async function startDirectChat(otherId){
- if(!currentUser)return showPage('auth');try{const {data,error}=await db.rpc('create_direct_chat',{p_other_user:otherId});if(error)throw error;const id=typeof data==='string'?data:data?.conversation_id||data?.id;if(!id)throw new Error('Chat created but conversation ID was not returned');showPage('messages');activeChat=id;await loadChats();await loadMessages(id)}catch(e){toast(e.message)}
-}
-async function renderAuth(){
- const box=$('authCard');if(currentUser){box.innerHTML=`<h2>You are signed in</h2><p>${esc(currentUser.email||'')}</p><button class="secondary" onclick="signOut()">Sign out</button>`;return}
- box.innerHTML=`<h2>Welcome to MAHI BABY</h2><p class="muted">Sign in or create your account.</p><div id="authError" class="small danger"></div><label>Email</label><input class="field" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button class="primary" onclick="signIn()">Sign in</button><button class="secondary" style="width:100%;margin-top:9px" onclick="signUp()">Create account</button>`
-}
-async function signIn(){const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password)return toast('Enter email and password');
- try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await afterAuth()}catch(e){$('authError').textContent=e.message}}
-async function signUp(){const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6)return toast('Enter email and a password of at least 6 characters');
- try{const {data,error}=await db.auth.signUp({email,password});if(error)throw error;if(data.session){await afterAuth()}else{$('authError').textContent='Account created. Check your email to confirm, then sign in.'}}catch(e){$('authError').textContent=e.message}}
-async function afterAuth(){profileCache={};signedCache={};await refreshAuth();showPage('home');await Promise.all([loadFeed(),loadStories()]);toast('Welcome')}
-async function signOut(){try{const {error}=await db.auth.signOut();if(error)throw error;currentUser=null;currentProfile=null;profileCache={};showPage('home');await Promise.all([loadFeed(),loadStories()]);toast('Signed out')}catch(e){toast(e.message)}}
-async function openSinglePost(id){const p=feedPosts.find(x=>x.id===id);if(p){showPage('home');document.getElementById('post-'+id)?.scrollIntoView({behavior:'smooth'})}}
+
+/* ---------- STARTUP ---------- */
+
 async function init(){
- if(!window.supabase){document.body.innerHTML='<div class="empty">Supabase library failed to load. Check your internet connection and refresh.</div>';return}
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- try{await refreshAuth()}catch(e){console.warn('Auth init:',e.message)}
- await Promise.all([loadFeed(),loadStories()]);
- db.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;profileCache={};signedCache={};try{currentProfile=currentUser?await getProfile(currentUser.id):null}catch(e){}$('authTop').textContent=currentUser?'☺':'⇥';$('composerAvatar').textContent=currentProfile?initials(currentProfile.display_name):'M';await Promise.all([loadFeed(),loadStories()])});
+  await refreshAuth();
+
+  await Promise.allSettled([
+    loadFeed(),
+    loadStories()
+  ]);
+
+  if(currentUser){
+    loadInbox();
+  }
 }
+
+db.auth.onAuthStateChange((event,session)=>{
+  currentUser = session?.user || null;
+
+  setTimeout(async()=>{
+    if(currentUser){
+      await loadCurrentProfile();
+    }else{
+      currentProfile = null;
+    }
+
+    updateAuthButton();
+    updatePostNotice();
+    updateAINotice();
+
+    if(activePage==="home"){
+      loadFeed();
+      loadStories();
+    }
+
+    if(activePage==="profile"){
+      openProfile(currentUser?.id);
+    }
+  },0);
+});
+
 init();
+
+/* Part 3 will add:
+   - Direct and group messaging
+   - GIF search and stickers
+   - Inbox rendering
+   - AI Studio provider integration hooks
+   - Final event handling and reliability checks
+*/
+</script>        
+
+<script>
+/* =========================================================
+   MAHI BABY — PART 3
+   Inbox • Direct Chat • Group Chat • GIFs • Stickers
+========================================================= */
+
+const GIPHY_API_KEY = "YOUR_GIPHY_API_KEY";
+
+let activeChat = null;
+let activeChatTitle = "Chat";
+let chatPoller = null;
+let pickerMode = "gif";
+let selectedGroupMembers = new Set();
+
+/* ---------- SAFE HELPERS ---------- */
+
+function chatEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function chatNotice(message) {
+  if (typeof notify === "function") notify(message);
+  else alert(message);
+}
+
+function chatPage() {
+  return document.getElementById("inboxPage");
+}
+
+function chatUserName(profile) {
+  return profile?.display_name || profile?.username || "User";
+}
+
+async function getChatProfile(userId) {
+  const { data } = await db
+    .from("profiles")
+    .select("user_id,display_name,username,avatar_path")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  return data || { user_id: userId, display_name: "User" };
+}
+
+/* ---------- INBOX LAYOUT ---------- */
+
+function ensureInboxLayout() {
+  const page = chatPage();
+  if (!page) return null;
+
+  let root = document.getElementById("mbChatRoot");
+
+  if (!root) {
+    page.innerHTML = `
+      <div id="mbChatRoot" class="mb-chat-root">
+        <div id="mbInboxPanel">
+          <div class="mb-chat-top">
+            <div>
+              <h2>Messages</h2>
+              <p>Your conversations</p>
+            </div>
+            <div class="mb-chat-actions">
+              <button id="mbNewDirect">New chat</button>
+              <button id="mbNewGroup">New group</button>
+            </div>
+          </div>
+          <div id="mbConversationList">
+            <p class="mb-chat-muted">Loading conversations...</p>
+          </div>
+        </div>
+
+        <div id="mbActiveChat" hidden>
+          <div class="mb-chat-heading">
+            <button id="mbBackInbox" aria-label="Back">←</button>
+            <div>
+              <strong id="mbChatTitle">Chat</strong>
+              <small id="mbChatSubtitle">Private conversation</small>
+            </div>
+          </div>
+
+          <div id="mbMessages" class="mb-messages"></div>
+
+          <div id="mbPicker" hidden>
+            <div class="mb-picker-tabs">
+              <button data-picker="gif">GIFs</button>
+              <button data-picker="sticker">Stickers</button>
+            </div>
+            <input id="mbGifSearch" placeholder="Search GIFs and stickers">
+            <div id="mbGifResults"></div>
+            <small>Powered by GIPHY</small>
+          </div>
+
+          <div class="mb-compose">
+            <button id="mbGifButton" title="GIFs">GIF</button>
+            <button id="mbStickerButton" title="Stickers">☺</button>
+            <label class="mb-attach" title="Attach photo or video">
+              +
+              <input id="mbChatFile" type="file" accept="image/*,video/*" hidden>
+            </label>
+            <input id="mbMessageInput" placeholder="Write a message..." maxlength="4000">
+            <button id="mbSendMessage">Send</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const style = document.createElement("style");
+    style.id = "mbChatStyles";
+    style.textContent = `
+      .mb-chat-root{width:100%;min-height:65vh;color:inherit}
+      .mb-chat-top,.mb-chat-heading{display:flex;align-items:center;
+        justify-content:space-between;gap:12px;padding:14px 4px}
+      .mb-chat-top h2{margin:0;font-size:22px}
+      .mb-chat-top p,.mb-chat-muted{opacity:.65;margin:5px 0}
+      .mb-chat-actions{display:flex;gap:7px;flex-wrap:wrap}
+      .mb-chat-root button{border:0;border-radius:12px;padding:10px 13px;
+        background:#f4dce8;color:#6e3150;font-weight:600;cursor:pointer}
+      .mb-chat-root button:disabled{opacity:.5}
+      .mb-conversation{width:100%;display:flex;align-items:center;gap:12px;
+        padding:13px 10px!important;margin:4px 0;text-align:left;
+        background:rgba(190,120,150,.08)!important;color:inherit!important}
+      .mb-conversation .mb-conv-info{flex:1;min-width:0}
+      .mb-conversation strong,.mb-conversation small{display:block}
+      .mb-conversation small{opacity:.65;margin-top:4px}
+      .mb-chat-avatar{width:43px;height:43px;border-radius:50%;
+        display:grid;place-items:center;background:#f0d5e2;color:#71344f;
+        font-weight:700;flex-shrink:0}
+      .mb-chat-heading{justify-content:flex-start;border-bottom:1px solid #ddd5}
+      .mb-chat-heading button{font-size:20px}
+      .mb-chat-heading div{display:grid;gap:3px}
+      .mb-chat-heading small{opacity:.6}
+      .mb-messages{height:min(55vh,520px);overflow-y:auto;padding:14px 3px;
+        display:flex;flex-direction:column;gap:10px}
+      .mb-message{max-width:82%;padding:10px 13px;border-radius:16px;
+        background:rgba(190,120,150,.12);overflow-wrap:anywhere;align-self:flex-start}
+      .mb-message.mine{align-self:flex-end;background:#f1d3e1;color:#51263c}
+      .mb-message time{display:block;font-size:10px;opacity:.6;margin-top:5px}
+      .mb-message img,.mb-message video{max-width:100%;max-height:260px;
+        border-radius:10px;display:block}
+      .mb-compose{display:flex;gap:6px;align-items:center;padding:10px 0}
+      .mb-compose input[type=text],.mb-compose input:not([type]){
+        min-width:0;flex:1;border:1px solid #ddd;border-radius:14px;
+        padding:12px;background:transparent;color:inherit}
+      .mb-attach{border-radius:12px;padding:9px 13px;background:#f4dce8;
+        color:#6e3150;cursor:pointer}
+      #mbPicker{padding:12px;background:rgba(190,120,150,.08);border-radius:15px}
+      .mb-picker-tabs{display:flex;gap:8px;margin-bottom:10px}
+      #mbGifSearch{width:100%;padding:11px;border-radius:10px;
+        border:1px solid #ddd;background:transparent;color:inherit}
+      #mbGifResults{display:grid;grid-template-columns:repeat(3,1fr);
+        gap:7px;max-height:220px;overflow:auto;margin:10px 0}
+      #mbGifResults button{padding:3px;background:transparent}
+      #mbGifResults img{width:100%;height:90px;object-fit:cover;border-radius:9px}
+      #mbPicker>small{opacity:.6}
+      .mb-member-option{display:flex;gap:10px;align-items:center;padding:9px}
+      .mb-modal-search{width:100%;padding:12px;border:1px solid #ddd;
+        border-radius:10px;margin:8px 0}
+      @media(max-width:500px){
+        .mb-chat-actions button{font-size:11px;padding:9px}
+        .mb-compose{gap:4px}
+        .mb-compose button{padding:10px 8px}
+        #mbGifResults{grid-template-columns:repeat(2,1fr)}
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  return root;
+}
+
+/* ---------- LOAD CONVERSATIONS ---------- */
+
+async function loadInbox() {
+  if (!currentUser) return;
+
+  ensureInboxLayout();
+
+  const list = document.getElementById("mbConversationList");
+  if (!list) return;
+
+  list.innerHTML = `<p class="mb-chat-muted">Loading conversations...</p>`;
+
+  const { data: memberships, error } = await db
+    .from("conversation_members")
+    .select("conversation_id")
+    .eq("user_id", currentUser.id);
+
+  if (error) {
+    list.innerHTML = `<p class="mb-chat-muted">Could not load conversations. Check messaging permissions.</p>`;
+    console.error(error);
+    return;
+  }
+
+  const ids = [...new Set((memberships || []).map(x => x.conversation_id))];
+
+  if (!ids.length) {
+    list.innerHTML = `
+      <div class="mb-chat-muted" style="padding:25px 8px;text-align:center">
+        <h3>No conversations yet</h3>
+        <p>Start a direct chat or create a group.</p>
+      </div>`;
+    return;
+  }
+
+  const { data: conversations, error: convError } = await db
+    .from("conversations")
+    .select("*")
+    .in("id", ids)
+    .order("updated_at", { ascending: false });
+
+  if (convError) {
+    list.innerHTML = `<p class="mb-chat-muted">Unable to load chats.</p>`;
+    console.error(convError);
+    return;
+  }
+
+  list.innerHTML = "";
+
+  for (const conversation of conversations || []) {
+    let title = conversation.title || "Group chat";
+
+    if (conversation.kind === "direct") {
+      const { data: members } = await db
+        .from("conversation_members")
+        .select("user_id")
+        .eq("conversation_id", conversation.id);
+
+      const other = (members || []).find(m => m.user_id !== currentUser.id);
+      if (other) {
+        const profile = await getChatProfile(other.user_id);
+        title = chatUserName(profile);
+      } else {
+        title = "Direct chat";
+      }
+    }
+
+    const { data: lastMessages } = await db
+      .from("messages")
+      .select("content,message_type,created_at")
+      .eq("conversation_id", conversation.id)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const last = lastMessages?.[0];
+    let preview = "Start a conversation";
+    if (last) {
+      preview = last.message_type === "image" ? "📷 Photo"
+        : last.message_type === "video" ? "🎥 Video"
+        : last.message_type === "gif" ? "GIF"
+        : last.message_type === "sticker" ? "Sticker"
+        : last.content || "Message";
+    }
+
+    const button = document.createElement("button");
+    button.className = "mb-conversation";
+    button.innerHTML = `
+      <span class="mb-chat-avatar">${chatEscape(title.slice(0,1).toUpperCase())}</span>
+      <span class="mb-conv-info">
+        <strong>${chatEscape(title)}</strong>
+        <small>${chatEscape(preview.slice(0,65))}</small>
+      </span>
+      <span>›</span>`;
+
+    button.addEventListener("click", () => openChat(conversation.id, title));
+    list.appendChild(button);
+  }
+}
+
+/* ---------- DIRECT CHAT ---------- */
+
+async function newDirect() {
+  if (!currentUser) return openAuth();
+
+  showModal(`
+    <h3>Start a new chat</h3>
+    <p>Search by username or display name.</p>
+    <input id="mbPeopleSearch" class="mb-modal-search" placeholder="Search people...">
+    <div id="mbPeopleResults">Type at least 2 characters.</div>
+  `);
+
+  const input = document.getElementById("mbPeopleSearch");
+  input.addEventListener("input", async () => {
+    const term = input.value.trim().replace(/[,%()]/g, "");
+    const result = document.getElementById("mbPeopleResults");
+
+    if (term.length < 2) {
+      result.textContent = "Type at least 2 characters.";
+      return;
+    }
+
+    const { data, error } = await db
+      .from("profiles")
+      .select("user_id,display_name,username")
+      .or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
+      .limit(15);
+
+    if (error) {
+      result.textContent = "Search failed.";
+      return;
+    }
+
+    result.innerHTML = "";
+
+    const people = (data || []).filter(p => p.user_id !== currentUser.id);
+
+    if (!people.length) {
+      result.textContent = "No users found.";
+      return;
+    }
+
+    people.forEach(person => {
+      const button = document.createElement("button");
+      button.className = "mb-conversation";
+      button.innerHTML = `
+        <span class="mb-chat-avatar">${chatEscape(chatUserName(person).slice(0,1).toUpperCase())}</span>
+        <span class="mb-conv-info">
+          <strong>${chatEscape(chatUserName(person))}</strong>
+          <small>@${chatEscape(person.username || "user")}</small>
+        </span>`;
+      button.addEventListener("click", () => startDirect(person.user_id));
+      result.appendChild(button);
+    });
+  });
+}
+
+async function startDirect(userId) {
+  if (!currentUser || userId === currentUser.id) return;
+
+  const { data, error } = await db.rpc("create_direct_chat", {
+    p_other_user: userId
+  });
+
+  if (error) {
+    console.error(error);
+    chatNotice("Could not start chat: " + error.message);
+    return;
+  }
+
+  closeModal();
+  await loadInbox();
+  await openChat(data, "Direct chat");
+}
+
+/* ---------- GROUP CHAT ---------- */
+
+async function newGroup() {
+  if (!currentUser) return openAuth();
+
+  selectedGroupMembers = new Set();
+
+  showModal(`
+    <h3>Create a group</h3>
+    <input id="mbGroupTitle" class="mb-modal-search" maxlength="80"
+      placeholder="Group name">
+    <input id="mbGroupSearch" class="mb-modal-search"
+      placeholder="Search members...">
+    <div id="mbGroupResults">Search for people to add.</div>
+    <p id="mbGroupCount">0 members selected</p>
+    <button id="mbCreateGroupButton">Create group</button>
+  `);
+
+  const search = document.getElementById("mbGroupSearch");
+
+  search.addEventListener("input", async () => {
+    const term = search.value.trim().replace(/[,%()]/g, "");
+    const result = document.getElementById("mbGroupResults");
+
+    if (term.length < 2) {
+      result.textContent = "Search for people to add.";
+      return;
+    }
+
+    const { data, error } = await db
+      .from("profiles")
+      .select("user_id,display_name,username")
+      .or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
+      .limit(20);
+
+    if (error) {
+      result.textContent = "Search failed.";
+      return;
+    }
+
+    result.innerHTML = "";
+
+    (data || []).filter(p => p.user_id !== currentUser.id).forEach(person => {
+      const label = document.createElement("label");
+      label.className = "mb-member-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selectedGroupMembers.has(person.user_id);
+
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) selectedGroupMembers.add(person.user_id);
+        else selectedGroupMembers.delete(person.user_id);
+
+        document.getElementById("mbGroupCount").textContent =
+          `${selectedGroupMembers.size} members selected`;
+      });
+
+      const name = document.createElement("span");
+      name.textContent = chatUserName(person);
+      label.append(checkbox, name);
+      result.appendChild(label);
+    });
+  });
+
+  document.getElementById("mbCreateGroupButton").addEventListener("click", createGroup);
+}
+
+async function createGroup() {
+  const title = document.getElementById("mbGroupTitle")?.value.trim();
+
+  if (!title) return chatNotice("Enter a group name.");
+  if (!selectedGroupMembers.size) return chatNotice("Select at least one member.");
+
+  const { data, error } = await db.rpc("create_group_chat", {
+    p_title: title,
+    p_member_ids: [...selectedGroupMembers]
+  });
+
+  if (error) {
+    console.error(error);
+    return chatNotice("Group creation failed: " + error.message);
+  }
+
+  closeModal();
+  await loadInbox();
+  await openChat(data, title);
+}
+
+/* ---------- OPEN CHAT AND MESSAGES ---------- */
+
+async function openChat(conversationId, title = "Chat") {
+  if (!currentUser) return openAuth();
+
+  activeChat = conversationId;
+  activeChatTitle = title;
+
+  ensureInboxLayout();
+
+  document.getElementById("mbInboxPanel").hidden = true;
+  document.getElementById("mbActiveChat").hidden = false;
+  document.getElementById("mbChatTitle").textContent = title;
+
+  await loadMessages();
+
+  if (chatPoller) clearInterval(chatPoller);
+  chatPoller = setInterval(() => {
+    if (activeChat) loadMessages(true);
+  }, 7000);
+}
+
+async function loadMessages(silent = false) {
+  if (!activeChat || !currentUser) return;
+
+  const box = document.getElementById("mbMessages");
+  if (!box) return;
+
+  const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+
+  const { data, error } = await db
+    .from("messages")
+    .select("*")
+    .eq("conversation_id", activeChat)
+    .order("created_at", { ascending: true })
+    .limit(100);
+
+  if (error) {
+    if (!silent) box.innerHTML = `<p class="mb-chat-muted">Unable to load messages.</p>`;
+    console.error(error);
+    return;
+  }
+
+  const messages = data || [];
+  const profiles = {};
+
+  for (const message of messages) {
+    if (!profiles[message.sender_id]) {
+      profiles[message.sender_id] = await getChatProfile(message.sender_id);
+    }
+  }
+
+  const rendered = [];
+
+  for (const message of messages) {
+    const mine = message.sender_id === currentUser.id;
+    const profile = profiles[message.sender_id];
+    let content = "";
+
+    if (message.message_type === "gif" || message.message_type === "sticker") {
+      const url = message.content || "";
+      if (/^https:\/\/(media|i)\.giphy\.com\//i.test(url)) {
+        content = `<img src="${chatEscape(url)}" alt="${message.message_type}" loading="lazy">`;
+      } else {
+        content = `<span>Unsupported media</span>`;
+      }
+    } else if (message.message_type === "image" || message.message_type === "video") {
+      const { data: signedData } = await signed(message.media_path);
+      if (signedData?.signedUrl) {
+        content = message.message_type === "video"
+          ? `<video src="${chatEscape(signedData.signedUrl)}" controls playsinline></video>`
+          : `<img src="${chatEscape(signedData.signedUrl)}" alt="Shared photo" loading="lazy">`;
+      } else {
+        content = `<span>Media unavailable</span>`;
+      }
+    } else {
+      content = `<div>${chatEscape(message.content)}</div>`;
+    }
+
+    rendered.push(`
+      <div class="mb-message ${mine ? "mine" : ""}">
+        ${!mine ? `<small>${chatEscape(chatUserName(profile))}</small>` : ""}
+        ${content}
+        <time>${chatEscape(timeAgo(message.created_at))}</time>
+      </div>
+    `);
+  }
+
+  box.innerHTML = rendered.join("") ||
+    `<p class="mb-chat-muted" style="text-align:center">Say hello 👋</p>`;
+
+  if (!silent || wasNearBottom) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- SEND TEXT ---------- */
+
+async function sendMessage() {
+  if (!currentUser) return openAuth();
+  if (!activeChat) return chatNotice("Open a conversation first.");
+
+  const input = document.getElementById("mbMessageInput");
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  input.disabled = true;
+
+  const { error } = await db.from("messages").insert({
+    conversation_id: activeChat,
+    sender_id: currentUser.id,
+    content,
+    message_type: "text"
+  });
+
+  input.disabled = false;
+
+  if (error) {
+    console.error(error);
+    return chatNotice("Message failed: " + error.message);
+  }
+
+  input.value = "";
+  await loadMessages();
+}
+
+/* ---------- SEND IMAGE / VIDEO ---------- */
+
+async function sendChatMedia(input) {
+  if (!currentUser) return openAuth();
+  if (!activeChat) return chatNotice("Open a conversation first.");
+
+  const file = input.files?.[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+    input.value = "";
+    return chatNotice("Only images and videos are supported.");
+  }
+
+  if (file.size > 30 * 1024 * 1024) {
+    input.value = "";
+    return chatNotice("File must be under 30 MB.");
+  }
+
+  const type = file.type.startsWith("video/") ? "video" : "image";
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = `${currentUser.id}/chat/${Date.now()}_${safeName}`;
+
+  const { error: uploadError } = await db.storage
+    .from(BUCKET)
+    .upload(path, file, { upsert: false, contentType: file.type });
+
+  if (uploadError) {
+    input.value = "";
+    return chatNotice("Upload failed: " + uploadError.message);
+  }
+
+  const { error } = await db.from("messages").insert({
+    conversation_id: activeChat,
+    sender_id: currentUser.id,
+    content: "",
+    message_type: type,
+    media_path: path
+  });
+
+  input.value = "";
+
+  if (error) {
+    console.error(error);
+    chatNotice("Media uploaded, but message could not be sent.");
+    return;
+  }
+
+  await loadMessages();
+}
+
+/* ---------- GIF / STICKER PICKER ---------- */
+
+function toggleGifs() {
+  pickerMode = "gif";
+  openMediaPicker();
+}
+
+function toggleStickers() {
+  pickerMode = "sticker";
+  openMediaPicker();
+}
+
+function openMediaPicker() {
+  if (!activeChat) return chatNotice("Open a chat first.");
+
+  const picker = document.getElementById("mbPicker");
+  picker.hidden = !picker.hidden;
+
+  if (!picker.hidden) {
+    document.getElementById("mbGifSearch").value = "";
+    searchGiphy();
+  }
+}
+
+async function searchGiphy() {
+  const results = document.getElementById("mbGifResults");
+  const term = document.getElementById("mbGifSearch")?.value.trim() || "happy";
+
+  if (!GIPHY_API_KEY || GIPHY_API_KEY === "YOUR_GIPHY_API_KEY") {
+    results.innerHTML = `<p>Paste your GIPHY API key into the Part 3 code to enable search.</p>`;
+    return;
+  }
+
+  results.innerHTML = `<p>Searching...</p>`;
+
+  const endpoint = pickerMode === "sticker" ? "stickers" : "gifs";
+  const url = `https://api.giphy.com/v1/${endpoint}/search?api_key=${encodeURIComponent(GIPHY_API_KEY)}&q=${encodeURIComponent(term)}&limit=24&rating=g`;
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("GIPHY request failed");
+
+    const payload = await response.json();
+    results.innerHTML = "";
+
+    (payload.data || []).forEach(item => {
+      const mediaUrl = item.images?.fixed_height?.url ||
+        item.images?.original?.url;
+
+      const preview = item.images?.fixed_height_small?.url || mediaUrl;
+      if (!mediaUrl || !preview) return;
+
+      const button = document.createElement("button");
+      const img = document.createElement("img");
+      img.src = preview;
+      img.alt = pickerMode;
+      img.loading = "lazy";
+      button.appendChild(img);
+
+      button.addEventListener("click", () => sendGiphyMedia(mediaUrl, pickerMode));
+      results.appendChild(button);
+    });
+
+    if (!results.children.length) {
+      results.innerHTML = `<p>No results found.</p>`;
+    }
+  } catch (error) {
+    console.error(error);
+    results.innerHTML = `<p>GIPHY search failed. Check your API key and internet connection.</p>`;
+  }
+}
+
+async function sendGiphyMedia(url, type) {
+  if (!activeChat || !currentUser) return;
+
+  const { error } = await db.from("messages").insert({
+    conversation_id: activeChat,
+    sender_id: currentUser.id,
+    content: url,
+    message_type: type
+  });
+
+  if (error) {
+    console.error(error);
+    return chatNotice("Could not send " + type + ".");
+  }
+
+  document.getElementById("mbPicker").hidden = true;
+  await loadMessages();
+}
+
+/* ---------- EVENT HANDLERS ---------- */
+
+function setupChatEvents() {
+  ensureInboxLayout();
+
+  document.getElementById("mbNewDirect")?.addEventListener("click", newDirect);
+  document.getElementById("mbNewGroup")?.addEventListener("click", newGroup);
+
+  document.getElementById("mbBackInbox")?.addEventListener("click", () => {
+    activeChat = null;
+    if (chatPoller) clearInterval(chatPoller);
+    chatPoller = null;
+
+    document.getElementById("mbActiveChat").hidden = true;
+    document.getElementById("mbInboxPanel").hidden = false;
+    loadInbox();
+  });
+
+  document.getElementById("mbSendMessage")?.addEventListener("click", sendMessage);
+
+  document.getElementById("mbMessageInput")?.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+
+  document.getElementById("mbChatFile")?.addEventListener("change", event => {
+    sendChatMedia(event.target);
+  });
+
+  document.getElementById("mbGifButton")?.addEventListener("click", toggleGifs);
+  document.getElementById("mbStickerButton")?.addEventListener("click", toggleStickers);
+
+  document.getElementById("mbGifSearch")?.addEventListener("keydown", event => {
+    if (event.key === "Enter") searchGiphy();
+  });
+
+  document.querySelectorAll("[data-picker]").forEach(button => {
+    button.addEventListener("click", () => {
+      pickerMode = button.dataset.picker;
+      searchGiphy();
+    });
+  });
+}
+
+/* ---------- INITIALIZE ---------- */
+
+setupChatEvents();
+
+if (currentUser) {
+  loadInbox();
+}
+
+/* Rebuild inbox after sign-in/sign-out */
+if (typeof db !== "undefined") {
+  db.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      setTimeout(() => {
+        setupChatEvents();
+        loadInbox();
+      }, 300);
+    } else {
+      activeChat = null;
+      if (chatPoller) clearInterval(chatPoller);
+      chatPoller = null;
+    }
+  });
+}
 </script>
+
 </body>
-</html>
+ </html>
