@@ -293,20 +293,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary2)}
 .sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .sticker-choice{border:0;border-radius:12px;background:var(--surface2);padding:7px}
 .sticker-choice img{width:100%;height:70px;object-fit:contain}
-.ai-studio{
-  background:linear-gradient(145deg,#fff0f5,#fff);
-  border:1px solid #f1d9e3;
-}
-.ai-preview{
-  min-height:210px;
-  display:grid;
-  place-items:center;
-  border:2px dashed #e6c5d3;
-  border-radius:17px;
-  background:#fff9fb;
-  text-align:center;
-  padding:15px;
-}
 .notice{
   padding:11px 13px;
   background:var(--surface2);
@@ -424,7 +410,7 @@ body{transition:background .3s,color .3s;-webkit-tap-highlight-color:transparent
 .post{animation:fadeUp .45s ease both}
 .post:hover{box-shadow:var(--card-hover)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-#homePage,#explorePage,#postPage,#inboxPage,#aiPage,#profilePage{animation:fadeUp .35s ease both}
+#homePage,#explorePage,#postPage,#inboxPage,#profilePage{animation:fadeUp .35s ease both}
 .modal-card{animation:pop .22s ease both}
 @keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
 .user-link{cursor:pointer;min-width:0}
@@ -604,28 +590,6 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
     </div>
   </div>
 </section>
-<section id="aiPage" class="hidden">
-  <div class="panel ai-studio">
-    <h2 class="heading">AI Photo Studio ✨</h2>
-    <p class="muted">Create and transform images using an AI editing service.</p>
-    <div id="aiLoginNotice" class="notice">Log in to use AI Photo Studio.</div>
-    <div class="field">
-      <label>Select an image</label>
-      <input id="aiFile" type="file" accept="image/*">
-    </div>
-    <div class="field">
-      <label>Describe your edit</label>
-      <textarea id="aiPrompt" placeholder="Example: Replace the background with a beautiful sunset beach…"></textarea>
-    </div>
-    <div class="ai-preview" id="aiPreview">
-      <span class="muted">Your image preview will appear here.</span>
-    </div>
-    <div class="notice" style="margin-top:13px">
-      AI editing requires a connected inference provider. The interface alone cannot generate edited images.
-    </div>
-    <button class="btn" style="margin-top:13px" onclick="runAIEdit()">Generate edit</button>
-  </div>
-</section>
 <section id="profilePage" class="hidden">
   <div id="profileContent" class="panel">
     <div class="empty">Loading profile…</div>
@@ -638,7 +602,6 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
     <p class="muted">A place to share, discover and connect.</p>
     <button class="btn soft" style="width:100%" onclick="go('profile')">My profile</button>
     <button class="btn soft" style="width:100%;margin-top:8px" onclick="go('inbox')">Messages</button>
-    <button class="btn soft" style="width:100%;margin-top:8px" onclick="go('ai')">AI Photo Studio ✨</button>
   </div>
   <div class="panel">
     <h3 class="heading">MAHI BABY</h3>
@@ -650,7 +613,6 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
   <button data-nav="home" onclick="go('home')">⌂<br>Home</button>
   <button data-nav="explore" onclick="go('explore')">⌕<br>Explore</button>
   <button data-nav="post" onclick="go('post')">＋<br>Post</button>
-  <button data-nav="ai" onclick="go('ai')">✧<br>AI Studio</button>
   <button data-nav="inbox" onclick="go('inbox')">✉<br>Inbox</button>
   <button data-nav="profile" onclick="go('profile')">◉<br>Profile</button>
 </nav>
@@ -692,8 +654,6 @@ let chatPoller = null;
 let feedPosts = [];
 let currentProfileId = null;
 let currentCommentsPost = null;
-let aiSelectedFile = null;
-let aiPreviewUrl = null;
 /* ---------- HELPERS ---------- */
 const $ = id => document.getElementById(id);
 function escapeHTML(value=""){
@@ -870,7 +830,7 @@ async function updateProfileCache(userId){
 /* ---------- NAVIGATION ---------- */
 function go(page,userId){
   const pages = [
-    "home","explore","post","inbox","ai","profile"
+    "home","explore","post","inbox","profile"
   ];
   if(!pages.includes(page)) return;
   activePage = page;
@@ -893,7 +853,6 @@ function go(page,userId){
   if(page!=="inbox"&&chatPoller){clearInterval(chatPoller);chatPoller=null;}
   window.scrollTo({top:0});
   if(page==="post") updatePostNotice();
-  if(page==="ai") updateAINotice();
 }
 function openUserProfile(userId){
   if(!userId) return;
@@ -933,11 +892,6 @@ function updatePostNotice(){
   $("postNotice").textContent = currentUser
     ? "You are logged in. Choose a photo or video to publish."
     : "Log in to upload photos and videos.";
-}
-function updateAINotice(){
-  $("aiLoginNotice").textContent = currentUser
-    ? "You are logged in. Select an image to begin."
-    : "Log in to use AI Photo Studio.";
 }
 /* ---------- AUTHENTICATION ---------- */
 function openAuth(){
@@ -1846,35 +1800,6 @@ async function viewStory(userId,index=0){
   `;
   $("viewer").classList.remove("hidden");
 }
-/* ---------- AI STUDIO PREVIEW ---------- */
-$("aiFile")?.addEventListener("change",event=>{
-  const file = event.target.files[0];
-  if(!file) return;
-  if(!file.type.startsWith("image/")){
-    notify("Choose an image.");
-    return;
-  }
-  aiSelectedFile = file;
-  if(aiPreviewUrl) URL.revokeObjectURL(aiPreviewUrl);
-  aiPreviewUrl = URL.createObjectURL(file);
-  $("aiPreview").innerHTML =
-    `<img src="${aiPreviewUrl}" alt="Selected image" style="max-height:300px;object-fit:contain">`;
-});
-function runAIEdit(){
-  if(!currentUser){
-    openAuth();
-    return;
-  }
-  if(!aiSelectedFile){
-    notify("Select an image first.");
-    return;
-  }
-  if(!$("aiPrompt").value.trim()){
-    notify("Describe the edit you want.");
-    return;
-  }
-  notify("AI editing is not connected yet.");
-}
 $("postFile")?.addEventListener("change",event=>{
   const file = event.target.files[0];
   const box = $("postPreview");
@@ -2120,6 +2045,9 @@ async function loadInbox() {
     let title = conversation.title || "Group chat";
     let otherId = null;
     let otherProfile = null;
+    if (conversation.kind !== "direct" && conversation.avatar_path) {
+      otherProfile = { avatar_url: await signed(conversation.avatar_path) };
+    }
     if (conversation.kind === "direct") {
       const { data: members } = await db
         .from("conversation_members")
@@ -2293,6 +2221,7 @@ async function createGroup() {
     console.error(error);
     return chatNotice("Group creation failed: " + error.message);
   }
+  await db.rpc("group_init_owner", { p_conv: data });
   closeModal();
   await loadInbox();
   await openChat(data, title);
@@ -2315,7 +2244,8 @@ async function openChat(conversationId, title = "Chat", otherUserId = null) {
   } else {
     headImg.src = avatarFallback(title);
     headImg.hidden = false;
-    sub.textContent = "Group chat";
+    sub.textContent = "Group chat · tap for group info";
+    refreshGroupHeader();
   }
   document.getElementById("mbInboxPanel").hidden = true;
   document.getElementById("mbActiveChat").hidden = false;
@@ -2325,6 +2255,188 @@ async function openChat(conversationId, title = "Chat", otherUserId = null) {
   chatPoller = setInterval(() => {
     if (activeChat && activePage === "inbox") loadMessages(true);
   }, 7000);
+}
+async function refreshGroupHeader() {
+  const convId = activeChat;
+  const { data: conv } = await db.from("conversations").select("*").eq("id", convId).maybeSingle();
+  if (!conv || convId !== activeChat) return;
+  const headImg = document.getElementById("mbChatAvatar");
+  if (conv.avatar_path) {
+    const u = await signed(conv.avatar_path);
+    if (u && convId === activeChat) headImg.src = u;
+  }
+  if (conv.title) {
+    activeChatTitle = conv.title;
+    document.getElementById("mbChatTitle").textContent = conv.title;
+  }
+  const { data: mem } = await db.rpc("group_members", { p_conv: convId });
+  if (mem && convId === activeChat) {
+    document.getElementById("mbChatSubtitle").textContent =
+      mem.length + " members · tap for group info";
+  }
+}
+async function groupMembersWithProfiles() {
+  const { data, error } = await db.rpc("group_members", { p_conv: activeChat });
+  if (error) { console.error(error); return null; }
+  const out = [];
+  for (const m of data || []) out.push({ ...m, profile: await getChatProfile(m.user_id) });
+  const rank = { owner: 0, admin: 1, member: 2 };
+  out.sort((a, b) => (rank[a.role] ?? 2) - (rank[b.role] ?? 2));
+  return out;
+}
+async function openGroupInfo() {
+  if (!currentUser || !activeChat || activeChatOther) return;
+  const convId = activeChat;
+  const { data: conv } = await db.from("conversations").select("*").eq("id", convId).maybeSingle();
+  const members = await groupMembersWithProfiles();
+  if (!conv || !members) {
+    return chatNotice("Group info load nahi hui. Supabase mein group SQL chalaya hai?");
+  }
+  const me = members.find(m => m.user_id === currentUser.id);
+  const myRole = me?.role || "member";
+  const isOwner = myRole === "owner";
+  const isAdmin = isOwner || myRole === "admin";
+  const avatar = conv.avatar_path ? await signed(conv.avatar_path) : "";
+  const title = conv.title || "Group";
+  const rows = members.map(m => {
+    const name = chatUserName(m.profile);
+    const canRemove = m.user_id !== currentUser.id && isAdmin && m.role !== "owner" && (isOwner || m.role !== "admin");
+    const canAdmin = isOwner && m.user_id !== currentUser.id && m.role !== "owner";
+    return `<div class="mb-member-option" style="justify-content:space-between">
+      <span style="display:flex;gap:10px;align-items:center;cursor:pointer" data-open="${chatEscape(m.user_id)}">
+        <span class="mb-chat-avatar" style="width:36px;height:36px">${chatAvatarHTML(m.profile, name)}</span>
+        <span><strong>${chatEscape(name)}${m.user_id === currentUser.id ? " (You)" : ""}</strong><br>
+        <small style="opacity:.6">${m.role === "owner" ? "👑 Owner" : m.role === "admin" ? "⭐ Admin" : "Member"}</small></span>
+      </span>
+      <span style="display:flex;gap:5px">
+        ${canAdmin ? `<button data-admin="${chatEscape(m.user_id)}" data-make="${m.role === "admin" ? "0" : "1"}">${m.role === "admin" ? "Admin hatao" : "Admin banao"}</button>` : ""}
+        ${canRemove ? `<button data-remove="${chatEscape(m.user_id)}">Remove</button>` : ""}
+      </span>
+    </div>`;
+  }).join("");
+  showModal("Group info", `
+    <div style="text-align:center">
+      <div class="mb-chat-avatar" style="width:84px;height:84px;margin:0 auto 8px;overflow:hidden;font-size:30px">
+        ${avatar ? `<img src="${chatEscape(avatar)}" alt="" style="width:100%;height:100%;object-fit:cover">` : chatEscape(initials(title))}
+      </div>
+      <h3 style="margin:4px 0">${chatEscape(title)}</h3>
+      <p class="muted" style="margin:4px 0">${chatEscape(conv.description || "No description")}</p>
+      <small class="muted">${members.length} members</small>
+    </div>
+    ${isAdmin ? `<div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:12px 0">
+      <label class="mb-attach">Group DP badlo<input id="mbGroupDp" type="file" accept="image/*" hidden></label>
+      <button id="mbGroupEdit">Naam / description</button>
+      <button id="mbGroupAdd">＋ Members add</button>
+    </div>` : ""}
+    <div id="mbGroupMemberList" style="max-height:280px;overflow:auto">${rows}</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:12px">
+      <button id="mbGroupLeave">Group chhodo</button>
+      ${isOwner ? `<button id="mbGroupDelete">Group delete</button>` : ""}
+    </div>`);
+  const body = document.getElementById("modalBody");
+  const rpc = async (fn, args, okMsg) => {
+    const { error } = await db.rpc(fn, args);
+    if (error) { console.error(error); chatNotice(error.message); return false; }
+    if (okMsg) chatNotice(okMsg);
+    return true;
+  };
+  body.querySelectorAll("[data-open]").forEach(el => el.addEventListener("click", () => {
+    closeModal(); openUserProfile(el.dataset.open);
+  }));
+  body.querySelectorAll("[data-remove]").forEach(el => el.addEventListener("click", async () => {
+    if (!confirm("Is member ko group se hataye?")) return;
+    if (await rpc("group_remove_member", { p_conv: convId, p_user: el.dataset.remove })) {
+      await openGroupInfo(); refreshGroupHeader();
+    }
+  }));
+  body.querySelectorAll("[data-admin]").forEach(el => el.addEventListener("click", async () => {
+    if (await rpc("group_set_admin", { p_conv: convId, p_user: el.dataset.admin, p_make: el.dataset.make === "1" })) {
+      await openGroupInfo();
+    }
+  }));
+  document.getElementById("mbGroupDp")?.addEventListener("change", async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const path = await uploadFile(file, "groups");
+      if (await rpc("group_update_info", { p_conv: convId, p_title: null, p_description: null, p_avatar_path: path }, "Group DP badal gayi")) {
+        await openGroupInfo(); refreshGroupHeader();
+      }
+    } catch (err) { chatNotice(err.message); }
+  });
+  document.getElementById("mbGroupEdit")?.addEventListener("click", () => {
+    showModal("Group edit", `
+      <input id="mbEditTitle" class="mb-modal-search" maxlength="80" placeholder="Group name" value="${chatEscape(title)}">
+      <textarea id="mbEditDesc" class="mb-modal-search" maxlength="300" rows="3" placeholder="Description">${chatEscape(conv.description || "")}</textarea>
+      <button id="mbEditSave">Save</button>`);
+    document.getElementById("mbEditSave").addEventListener("click", async () => {
+      const t = document.getElementById("mbEditTitle").value.trim();
+      if (!t) return chatNotice("Group ka naam likho.");
+      const d = document.getElementById("mbEditDesc").value.trim();
+      if (await rpc("group_update_info", { p_conv: convId, p_title: t, p_description: d, p_avatar_path: null })) {
+        await openGroupInfo(); refreshGroupHeader(); loadInbox();
+      }
+    });
+  });
+  document.getElementById("mbGroupAdd")?.addEventListener("click", () => addGroupMembers(convId, members));
+  document.getElementById("mbGroupLeave")?.addEventListener("click", async () => {
+    if (!confirm("Group chhodna hai?")) return;
+    if (await rpc("group_leave", { p_conv: convId })) {
+      closeModal();
+      document.getElementById("mbBackInbox")?.click();
+    }
+  });
+  document.getElementById("mbGroupDelete")?.addEventListener("click", async () => {
+    if (!confirm("Poora group aur saare messages delete ho jayenge. Pakka?")) return;
+    if (await rpc("group_delete", { p_conv: convId })) {
+      closeModal();
+      document.getElementById("mbBackInbox")?.click();
+    }
+  });
+}
+function addGroupMembers(convId, existing) {
+  const have = new Set(existing.map(m => m.user_id));
+  const picked = new Set();
+  showModal("Members add karo", `
+    <input id="mbAddSearch" class="mb-modal-search" placeholder="Naam ya username search karo...">
+    <div id="mbAddResults">Search karo.</div>
+    <p id="mbAddCount">0 selected</p>
+    <button id="mbAddGo">Add</button>`);
+  const input = document.getElementById("mbAddSearch");
+  let timer = null;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const term = input.value.trim();
+      const box = document.getElementById("mbAddResults");
+      if (term.length < 2) { box.textContent = "Search karo."; return; }
+      const safe = term.replace(/[%,()]/g, "");
+      const { data } = await db.from("profiles").select("user_id,display_name,username,avatar_path")
+        .or(`display_name.ilike.%${safe}%,username.ilike.%${safe}%`).limit(15);
+      box.innerHTML = "";
+      for (const p of (data || []).filter(x => !have.has(x.user_id))) {
+        const prof = await getChatProfile(p.user_id);
+        const label = document.createElement("label");
+        label.className = "mb-member-option";
+        label.innerHTML = `<input type="checkbox"><span class="mb-chat-avatar" style="width:34px;height:34px">${chatAvatarHTML(prof, chatUserName(prof))}</span><span>${chatEscape(chatUserName(prof))}</span>`;
+        const cb = label.querySelector("input");
+        cb.checked = picked.has(p.user_id);
+        cb.addEventListener("change", () => {
+          if (cb.checked) picked.add(p.user_id); else picked.delete(p.user_id);
+          document.getElementById("mbAddCount").textContent = picked.size + " selected";
+        });
+        box.appendChild(label);
+      }
+      if (!box.children.length) box.textContent = "Koi nahi mila.";
+    }, 300);
+  });
+  document.getElementById("mbAddGo").addEventListener("click", async () => {
+    if (!picked.size) return chatNotice("Kam se kam ek member chuno.");
+    const { error } = await db.rpc("group_add_members", { p_conv: convId, p_ids: [...picked] });
+    if (error) { console.error(error); return chatNotice(error.message); }
+    chatNotice("Members add ho gaye");
+    await openGroupInfo(); refreshGroupHeader();
+  });
 }
 async function loadMessages(silent = false) {
   if (!activeChat || !currentUser) return;
@@ -2531,6 +2643,7 @@ function setupChatEvents() {
   root.dataset.bound = "1";
   document.getElementById("mbHeadUser")?.addEventListener("click", () => {
     if (activeChatOther) openUserProfile(activeChatOther);
+    else if (activeChat) openGroupInfo();
   });
   const emojiBar = document.getElementById("mbEmojiBar");
   if (emojiBar) {
@@ -2603,6 +2716,73 @@ if (typeof db !== "undefined") {
     }
   });
 }
+</script>
+<style>
+#toTopBtn{position:fixed;right:14px;bottom:84px;z-index:55;width:42px;height:42px;border-radius:50%;border:0;background:var(--primary);color:#fff;font-size:20px;box-shadow:0 4px 14px #0003;display:none;cursor:pointer}
+#toTopBtn.show{display:block}
+.viewer-dl{position:absolute;top:14px;right:64px;z-index:5;background:#ffffff33;color:#fff;border:0;border-radius:20px;padding:9px 14px;font-size:14px;cursor:pointer;text-decoration:none}
+</style>
+<button id="toTopBtn" aria-label="Upar jao" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+/* ---------- EXTRAS (v5) ---------- */
+(function(){
+  /* 1. Scroll-to-top button */
+  const tt=document.getElementById("toTopBtn");
+  window.addEventListener("scroll",()=>tt.classList.toggle("show",window.scrollY>600),{passive:true});
+  /* 2. Esc closes modal / viewer */
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Escape") return;
+    const v=document.getElementById("viewer"), m=document.getElementById("modal");
+    if(v && !v.classList.contains("hidden")) closeViewer();
+    else if(m && !m.classList.contains("hidden")) closeModal();
+  });
+  /* 3. Download button on photo viewer */
+  const _open=window.openViewer;
+  window.openViewer=function(url,type){
+    _open(url,type);
+    const old=document.querySelector("#viewer .viewer-dl"); if(old) old.remove();
+    if(type==="video") return;
+    const a=document.createElement("a");
+    a.className="viewer-dl"; a.textContent="⬇ Download"; a.href=url;
+    a.target="_blank"; a.rel="noopener"; a.download="mahi-baby-photo.jpg";
+    document.getElementById("viewer").appendChild(a);
+  };
+  const _close=window.closeViewer;
+  window.closeViewer=function(){
+    const old=document.querySelector("#viewer .viewer-dl"); if(old) old.remove();
+    _close();
+  };
+  /* 4. Swipe left/right in story viewer */
+  let sx=null;
+  const vw=document.getElementById("viewer");
+  vw.addEventListener("touchstart",e=>{ sx=e.touches[0].clientX; },{passive:true});
+  vw.addEventListener("touchend",e=>{
+    if(sx===null||!storyViewActive) return;
+    const dx=e.changedTouches[0].clientX-sx; sx=null;
+    if(Math.abs(dx)<60) return;
+    const b=vw.querySelector(dx<0?".story-nav.next":".story-nav.prev");
+    if(b) b.click();
+  },{passive:true});
+  /* 5. Offline / online notice */
+  window.addEventListener("offline",()=>notify("Internet nahi hai."));
+  window.addEventListener("online",()=>notify("Internet wapas aa gaya."));
+  /* 6. Compress big photos before upload (faster, saves storage). Falls back to original on any problem. */
+  const _upload=window.uploadFile;
+  async function shrink(file){
+    try{
+      if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<1500000) return file;
+      const bmp=await createImageBitmap(file);
+      const max=1920, k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      const c=document.createElement("canvas");
+      c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+      c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+      const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));
+      if(!blob||blob.size>=file.size) return file;
+      return new File([blob],file.name.replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg"});
+    }catch(e){ return file; }
+  }
+  window.uploadFile=async function(file,folder){ return _upload(await shrink(file),folder); };
+})();
 </script>
 </body>
  </html>
