@@ -397,6 +397,93 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary2)}
   .post{padding:0}
   .sticker-grid{grid-template-columns:repeat(3,1fr)}
 }
+
+/* ===== v3 polish ===== */
+:root{--grad:linear-gradient(135deg,#a94370,#d66e91);--card-hover:0 14px 36px rgba(90,35,65,.13)}
+body.dark{--bg:#150e13;--surface:#1f151c;--surface2:#2c1d27;--ink:#f6e9f0;--muted:#b49aa9;--primary:#f08cb2;--primary2:#d66e91;--line:#3a2833;--shadow:0 8px 28px rgba(0,0,0,.4)}
+body.dark .topbar,body.dark .bottom-nav{background:rgba(31,21,28,.92)}
+body.dark input,body.dark textarea,body.dark select,body.dark .tab,body.dark .person,body.dark .conversation,body.dark .modal-card,body.dark .message,body.dark .sticker-picker{background:var(--surface);color:var(--ink)}
+body.dark .hero{background:linear-gradient(120deg,#3a1f2f,#2a1a24 65%,#1f151c)}
+body.dark .hero h1{color:#f6c9db}
+body.dark .hero p{color:var(--muted)}
+body.dark .post-media{background:#120b10}
+body.dark .btn{color:#1b0f16}
+body.dark .btn.soft,body.dark .btn.outline{color:var(--primary)}
+body.dark .tab.active{color:#1b0f16}
+body.dark .mb-chat-root button{background:#3a2330;color:#f6c9db}
+body.dark .mb-message{background:#2c1d27}
+body.dark .mb-message.mine{background:#6a2f4d;color:#fff}
+body.dark .mb-compose input{border-color:#3a2833!important}
+body{transition:background .3s,color .3s;-webkit-tap-highlight-color:transparent}
+.logo{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{background:var(--grad);transition:transform .15s,box-shadow .2s,filter .2s;box-shadow:0 4px 14px rgba(169,67,112,.22)}
+.btn:active{transform:scale(.96)}
+.btn.soft,.btn.outline{box-shadow:none;background:var(--surface2)}
+.btn.outline{background:transparent}
+.panel{transition:box-shadow .25s,transform .25s}
+.post{animation:fadeUp .45s ease both}
+.post:hover{box-shadow:var(--card-hover)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#homePage,#explorePage,#postPage,#inboxPage,#aiPage,#profilePage{animation:fadeUp .35s ease both}
+.modal-card{animation:pop .22s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.user-link{cursor:pointer;min-width:0}
+.user-link:hover strong{color:var(--primary)}
+.user-link strong{transition:color .15s}
+.avatar{transition:transform .2s}
+.user-link:hover .avatar{transform:scale(1.06)}
+.story-ring{transition:transform .2s}
+.story:hover .story-ring{transform:scale(1.07)}
+.story-ring.mine{background:var(--line)}
+.tab{transition:all .2s}
+.post-actions button{transition:transform .15s}
+.post-actions button:active{transform:scale(1.2)}
+.post-media-wrap{position:relative;line-height:0}
+.heart-pop{position:absolute;left:50%;top:50%;font-size:84px;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.35);transform:translate(-50%,-50%) scale(0);pointer-events:none;opacity:0}
+.heart-pop.go{animation:heart .8s ease}
+@keyframes heart{0%{transform:translate(-50%,-50%) scale(0);opacity:1}30%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.skeleton{height:340px;border-radius:var(--radius);background:linear-gradient(90deg,var(--surface2) 25%,var(--line) 37%,var(--surface2) 63%);background-size:400% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.bottom-nav button{transition:color .2s,transform .15s;opacity:.65}
+.bottom-nav button.active{opacity:1;transform:translateY(-2px)}
+.bottom-nav button.active::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--primary);margin:3px auto 0}
+.top-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--primary2)}
+.profile-cover{height:110px;border-radius:16px;background:linear-gradient(120deg,#f1b5cb,#f8dce7 55%,#ffe9e0);margin-bottom:-48px}
+body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#2c1d27)}
+.profile-head{position:relative;padding:0 8px}
+.profile-head .avatar.large{border:4px solid var(--surface);box-shadow:var(--shadow)}
+.profile-grid img,.profile-grid video{border-radius:10px;transition:transform .2s;aspect-ratio:1;object-fit:cover;width:100%}
+.profile-grid img:hover{transform:scale(1.03)}
+.profile-stats{gap:26px}
+.profile-stats span{text-align:center}
+.person{transition:transform .15s,box-shadow .2s;cursor:pointer}
+.person:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.comment-item{display:flex;gap:10px;padding:8px 2px;align-items:flex-start}
+.comment-item .body{flex:1;min-width:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.comment-item strong{cursor:pointer}
+.post-preview{margin-top:10px;max-height:260px;border-radius:14px;object-fit:contain;display:block;background:var(--surface2)}
+.theme-btn{font-size:18px}
+#toast{border-radius:14px!important;backdrop-filter:blur(8px)}
+/* chat avatars */
+.mb-row{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.mb-row.mine{align-self:flex-end;flex-direction:row-reverse}
+.mb-row:not(.mine){align-self:flex-start}
+.mb-row .mb-message{max-width:100%;align-self:auto}
+.mb-msg-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;cursor:pointer;background:#f0d5e2}
+.mb-msg-name{display:block;font-weight:700;font-size:12px;color:var(--primary);cursor:pointer;margin-bottom:3px}
+.mb-chat-avatar{overflow:hidden}
+.mb-chat-avatar img{width:100%;height:100%;object-fit:cover}
+.mb-head-user{display:flex!important;align-items:center;gap:11px;cursor:pointer;min-width:0}
+.mb-head-user>div{display:grid;gap:3px;min-width:0}
+.mb-head-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#f0d5e2}
+.mb-emoji-bar{display:flex;gap:4px;flex-wrap:wrap;padding:4px 0}
+.mb-emoji-bar button{background:transparent!important;font-size:20px;padding:4px 6px!important}
+.mb-message{border-radius:18px}
+.mb-row.mine .mb-message{background:var(--grad);color:#fff}
+.mb-row.mine .mb-message time{color:#ffffffcc}
+.mb-chat-root button.mb-conversation{border-radius:16px}
+.mb-chat-heading{position:sticky;top:60px;z-index:5;background:var(--bg)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -405,7 +492,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary2)}
   <div class="top-actions">
     <button class="icon-btn" onclick="go('explore')" aria-label="Search">⌕</button>
     <button id="authButton" class="btn soft" onclick="openAuth()">Log in</button>
-    <button class="icon-btn" onclick="go('profile')" aria-label="Profile">◉</button>
+    <button class="icon-btn theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle dark mode">☾</button>
+    <button class="icon-btn" id="topProfile" onclick="go('profile')" aria-label="Profile">◉</button>
   </div>
 </header>
 <div class="layout">
@@ -460,6 +548,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary2)}
     <div class="field">
       <label>Choose photo or video</label>
       <input id="postFile" type="file" accept="image/*,video/*">
+      <div id="postPreview"></div>
     </div>
     <div class="field">
       <label>Caption</label>
@@ -539,12 +628,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary2)}
 </aside>
 </div>
 <nav class="bottom-nav">
-  <button onclick="go('home')">⌂<br>Home</button>
-  <button onclick="go('explore')">⌕<br>Explore</button>
-  <button onclick="go('post')">＋<br>Post</button>
-  <button onclick="go('ai')">✧<br>AI Studio</button>
-  <button onclick="go('inbox')">✉<br>Inbox</button>
-  <button onclick="go('profile')">◉<br>Profile</button>
+  <button data-nav=\"home\" onclick=\"go('home')\">⌂<br>Home</button>
+  <button data-nav=\"explore\" onclick=\"go('explore')\">⌕<br>Explore</button>
+  <button data-nav=\"post\" onclick=\"go('post')\">＋<br>Post</button>
+  <button data-nav=\"ai\" onclick=\"go('ai')\">✧<br>AI Studio</button>
+  <button data-nav=\"inbox\" onclick=\"go('inbox')\">✉<br>Inbox</button>
+  <button data-nav=\"profile\" onclick=\"go('profile')\">◉<br>Profile</button>
 </nav>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()">
   <div class="modal-card">
@@ -756,7 +845,7 @@ async function updateProfileCache(userId){
   return getProfile(userId);
 }
 /* ---------- NAVIGATION ---------- */
-function go(page){
+function go(page,userId){
   const pages = [
     "home","explore","post","inbox","ai","profile"
   ];
@@ -770,12 +859,43 @@ function go(page){
     loadFeed();
     loadStories();
   }
-  if(page==="inbox") loadInbox();
-  if(page==="profile") openProfile(currentUser?.id);
+  if(page==="inbox"){
+    loadInbox();
+    if(activeChat && !chatPoller){
+      chatPoller = setInterval(()=>{ if(activeChat && activePage==="inbox") loadMessages(true); },7000);
+    }
+  }
+  if(page==="profile") openProfile(userId||currentUser?.id);
+  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.nav===page));
+  if(page!=="inbox"&&chatPoller){clearInterval(chatPoller);chatPoller=null;}
+  window.scrollTo({top:0});
   if(page==="post") updatePostNotice();
   if(page==="ai") updateAINotice();
 }
+function openUserProfile(userId){
+  if(!userId) return;
+  closeModal();
+  closeViewer();
+  go("profile",userId);
+}
+function toggleTheme(force){
+  const dark = typeof force==="boolean" ? force : !document.body.classList.contains("dark");
+  document.body.classList.toggle("dark",dark);
+  try{localStorage.setItem("mb-theme",dark?"dark":"light");}catch(e){}
+  const b=$("themeBtn"); if(b) b.textContent = dark?"☀":"☾";
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content = dark?"#150e13":"#fff8f6";
+}
+try{ if(localStorage.getItem("mb-theme")==="dark") toggleTheme(true); }catch(e){}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ closeViewer(); closeModal(); }
+});
 function updateAuthButton(){
+  const tp = $("topProfile");
+  if(tp){
+    tp.innerHTML = currentUser && currentProfile?.avatar_url
+      ? `<img class="top-avatar" src="${escapeHTML(currentProfile.avatar_url)}" alt="Me">`
+      : "◉";
+  }
   const button = $("authButton");
   if(!button) return;
   if(currentUser){
@@ -883,6 +1003,7 @@ async function logout(){
   }
   currentUser = null;
   currentProfile = null;
+  currentProfileId = null;
   profileCache.clear();
   signedUrlCache.clear();
   await refreshAuth();
@@ -905,7 +1026,7 @@ async function refreshAuth(){
 async function loadFeed(){
   const grid = $("feedGrid");
   if(!grid) return;
-  grid.innerHTML = `<div class="empty">Loading posts…</div>`;
+  grid.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
   let query = db
     .from("photo_posts")
     .select("id,user_id,storage_path,caption,created_at,media_type")
@@ -955,16 +1076,16 @@ async function renderPost(post){
     : `<img class="post-media" src="${escapeHTML(url)}" loading="lazy" alt="Post" onclick="openViewer('${escapeHTML(url)}')">`;
   card.innerHTML = `
     <div class="post-header row between">
-      <div class="row">
+      <div class="row user-link" onclick="openUserProfile('${post.user_id}')">
         <img class="avatar" src="${escapeHTML(avatar)}" alt="">
-        <div>
+        <div style="min-width:0">
           <strong>${escapeHTML(profile.display_name || "User")}</strong>
           <div class="muted small">@${escapeHTML(profile.username || "member")} · ${timeAgo(post.created_at)}</div>
         </div>
       </div>
       <button class="icon-btn" onclick="openPostMenu('${post.id}','${post.user_id}')">⋯</button>
     </div>
-    ${media}
+    <div class="post-media-wrap">${media}<span class="heart-pop">♥</span></div>
     <div class="post-caption">${escapeHTML(post.caption || "")}</div>
     <div class="post-actions">
       <button onclick="toggleLike('${post.id}',this)">♡ Like</button>
@@ -974,6 +1095,17 @@ async function renderPost(post){
     </div>
   `;
   const likeButton = card.querySelector(".post-actions button");
+  const wrap = card.querySelector(".post-media-wrap");
+  let lastTap = 0;
+  wrap.addEventListener("click",()=>{
+    const now = Date.now();
+    if(now-lastTap<320){
+      const heart = wrap.querySelector(".heart-pop");
+      heart.classList.remove("go"); void heart.offsetWidth; heart.classList.add("go");
+      if(likeButton.dataset.active!=="true") toggleLike(post.id,likeButton);
+    }
+    lastTap = now;
+  });
   const {count:likes} = await db
     .from("photo_likes")
     .select("*",{count:"exact",head:true})
@@ -1152,6 +1284,7 @@ async function openComments(postId){
     </div>
     <button class="btn" onclick="addComment()">Send comment</button>
   `);
+  $("commentText").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); addComment(); } });
   const {data,error} = await db
     .from("photo_comments")
     .select("id,user_id,content,created_at")
@@ -1172,12 +1305,13 @@ async function openComments(postId){
   for(const comment of data){
     const profile = await getProfile(comment.user_id);
     const item = document.createElement("div");
-    item.className = "person";
+    item.className = "comment-item";
     item.innerHTML = `
-      <img class="avatar small" src="${escapeHTML(profile.avatar_url || avatarFallback(profile.display_name))}">
-      <div class="person-info">
-        <strong>${escapeHTML(profile.display_name || "User")}</strong>
-        <small>${escapeHTML(comment.content)} · ${timeAgo(comment.created_at)}</small>
+      <img class="avatar small user-link" src="${escapeHTML(profile.avatar_url || avatarFallback(profile.display_name))}" onclick="openUserProfile('${comment.user_id}')">
+      <div class="body">
+        <strong onclick="openUserProfile('${comment.user_id}')">${escapeHTML(profile.display_name || "User")}</strong>
+        <span class="muted small"> @${escapeHTML(profile.username || "member")} · ${timeAgo(comment.created_at)}</span>
+        <div>${escapeHTML(comment.content)}</div>
       </div>
     `;
     list.appendChild(item);
@@ -1348,8 +1482,7 @@ async function searchPeople(term){
       </div>
       <button class="btn small">View</button>
     `;
-    item.querySelector("button").onclick =
-      ()=>openProfile(profile.user_id);
+    item.onclick = ()=>openUserProfile(profile.user_id);
     target.appendChild(item);
   }
 }
@@ -1402,14 +1535,22 @@ async function openProfile(userId){
   }
   const isOwn = currentUser?.id===userId;
   const avatar = profile.avatar_url || avatarFallback(profile.display_name);
+  let likesReceived = 0;
+  if(posts?.length){
+    const {count:lc} = await db.from("photo_likes").select("*",{count:"exact",head:true}).in("post_id",posts.map(p=>p.id));
+    likesReceived = lc || 0;
+  }
   container.innerHTML = `
+    <div class="profile-cover"></div>
     <div class="profile-head">
       <img class="avatar large" src="${escapeHTML(avatar)}">
       <div style="flex:1;min-width:180px">
         <h2 style="margin:0 0 5px">${escapeHTML(profile.display_name || "User")}</h2>
         <div class="muted small">@${escapeHTML(profile.username || "member")}</div>
         <div class="profile-stats">
-          <span><strong>${posts?.length || 0}</strong> Posts</span>
+          <span><strong>${posts?.length || 0}</strong><br>Posts</span>
+          <span><strong>${likesReceived}</strong><br>Likes</span>
+          <span><strong>${profile.created_at ? new Date(profile.created_at).getFullYear() : "–"}</strong><br>Joined</span>
         </div>
       </div>
       ${isOwn
@@ -1419,10 +1560,34 @@ async function openProfile(userId){
     </div>
     <p>${escapeHTML(profile.bio || "")}</p>
     ${profile.website ? `<p><a href="${escapeHTML(profile.website)}" target="_blank" rel="noopener">${escapeHTML(profile.website)}</a></p>`:""}
-    <div class="section-title"><h2>Posts</h2></div>
+    <div class="tabs">
+      <button class="tab active" id="pfPostsTab">Posts</button>
+      ${isOwn ? `<button class="tab" id="pfSavedTab">Saved</button>` : ""}
+    </div>
     <div id="profileGrid" class="profile-grid"></div>
   `;
   const grid = $("profileGrid");
+  if(isOwn){
+    $("pfPostsTab").onclick = ()=>openProfile(userId);
+    $("pfSavedTab").onclick = async ()=>{
+      $("pfPostsTab").classList.remove("active");
+      $("pfSavedTab").classList.add("active");
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading saved posts…</div>`;
+      const {data:saves} = await db.from("photo_saves").select("post_id").eq("user_id",userId);
+      const ids = (saves||[]).map(x=>x.post_id);
+      if(!ids.length){ grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing saved yet.</div>`; return; }
+      const {data:sp} = await db.from("photo_posts").select("id,user_id,storage_path,caption,created_at,media_type").in("id",ids);
+      grid.innerHTML = "";
+      for(const post of (sp||[])){
+        const url = await signed(post.storage_path);
+        const type = mediaType(post.storage_path,post.media_type);
+        const el = document.createElement(type==="video"?"video":"img");
+        el.src = url; el.style.cursor="pointer";
+        if(type==="video"){ el.muted=true; el.playsInline=true; el.controls=true; } else { el.onclick=()=>openViewer(url); }
+        grid.appendChild(el);
+      }
+    };
+  }
   for(const post of (posts || [])){
     const url = await signed(post.storage_path);
     const type = mediaType(post.storage_path,post.media_type);
@@ -1539,7 +1704,7 @@ async function loadStories(){
     const add = document.createElement("div");
     add.className = "story";
     add.innerHTML = `
-      <div class="story-ring">
+      <div class="story-ring mine">
         <img src="${escapeHTML(currentProfile?.avatar_url || avatarFallback(currentProfile?.display_name))}">
       </div>
       <small>＋ Your story</small>
@@ -1640,6 +1805,17 @@ function runAIEdit(){
   }
   notify("AI editing is not connected yet.");
 }
+$("postFile")?.addEventListener("change",event=>{
+  const file = event.target.files[0];
+  const box = $("postPreview");
+  if(!box) return;
+  if(!file){ box.innerHTML=""; return; }
+  const url = URL.createObjectURL(file);
+  box.innerHTML = file.type.startsWith("video/")
+    ? `<video class="post-preview" src="${url}" controls playsinline></video>`
+    : `<img class="post-preview" src="${url}" alt="Preview">`;
+});
+$("commentText")?.addEventListener("keydown",()=>{});
 /* ---------- STARTUP ---------- */
 async function init(){
   await refreshAuth();
@@ -1663,7 +1839,7 @@ db.auth.onAuthStateChange((event,session)=>{
       loadFeed();
       loadStories();
     }
-    if(activePage==="profile"){
+    if(activePage==="profile" && (!currentProfileId || !currentUser || currentProfileId===currentUser.id)){
       openProfile(currentUser?.id);
     }
   },0);
@@ -1676,7 +1852,7 @@ init();
    MAHI BABY — PART 3
    Inbox • Direct Chat • Group Chat • GIFs • Stickers
 ========================================================= */
-const GIPHY_API_KEY = "YOUR_GIPHY_API_KEY";
+const GIPHY_API_KEY = "SbQTXhWI9lPmZpGJ9zm0enYMxnVpDs4p";
 let activeChatTitle = "Chat";
 let pickerMode = "gif";
 let selectedGroupMembers = new Set();
@@ -1701,13 +1877,15 @@ function chatUserName(profile) {
   return profile?.display_name || profile?.username || "User";
 }
 async function getChatProfile(userId) {
-  const { data } = await db
-    .from("profiles")
-    .select("user_id,display_name,username,avatar_path")
-    .eq("user_id", userId)
-    .maybeSingle();
-  return data || { user_id: userId, display_name: "User" };
+  return (await getProfile(userId)) || { user_id: userId, display_name: "User" };
 }
+function chatAvatarHTML(profile, title) {
+  const name = title || chatUserName(profile);
+  return profile?.avatar_url
+    ? `<img src="${chatEscape(profile.avatar_url)}" alt="">`
+    : chatEscape(String(name).slice(0,1).toUpperCase());
+}
+let activeChatOther = null;
 /* ---------- INBOX LAYOUT ---------- */
 function ensureInboxLayout() {
   const page = chatPage();
@@ -1734,9 +1912,12 @@ function ensureInboxLayout() {
         <div id="mbActiveChat" hidden>
           <div class="mb-chat-heading">
             <button id="mbBackInbox" aria-label="Back">←</button>
-            <div>
-              <strong id="mbChatTitle">Chat</strong>
-              <small id="mbChatSubtitle">Private conversation</small>
+            <div class="mb-head-user" id="mbHeadUser">
+              <img id="mbChatAvatar" class="mb-head-avatar" alt="" hidden>
+              <div>
+                <strong id="mbChatTitle">Chat</strong>
+                <small id="mbChatSubtitle">Private conversation</small>
+              </div>
             </div>
           </div>
           <div id="mbMessages" class="mb-messages"></div>
@@ -1749,6 +1930,7 @@ function ensureInboxLayout() {
             <div id="mbGifResults"></div>
             <small>Powered by GIPHY</small>
           </div>
+          <div id="mbEmojiBar" class="mb-emoji-bar" hidden></div>
           <div class="mb-compose">
             <button id="mbGifButton" title="GIFs">GIF</button>
             <button id="mbStickerButton" title="Stickers">☺</button>
@@ -1756,6 +1938,7 @@ function ensureInboxLayout() {
               +
               <input id="mbChatFile" type="file" accept="image/*,video/*" hidden>
             </label>
+            <button id="mbEmojiButton" title="Emoji">😊</button>
             <input id="mbMessageInput" placeholder="Write a message..." maxlength="4000">
             <button id="mbSendMessage">Send</button>
           </div>
@@ -1785,7 +1968,7 @@ function ensureInboxLayout() {
         font-weight:700;flex-shrink:0}
       .mb-chat-heading{justify-content:flex-start;border-bottom:1px solid #ddd5}
       .mb-chat-heading button{font-size:20px}
-      .mb-chat-heading div{display:grid;gap:3px}
+      .mb-chat-heading .mb-head-user div{display:grid;gap:3px}
       .mb-chat-heading small{opacity:.6}
       .mb-messages{height:min(55vh,520px);overflow-y:auto;padding:14px 3px;
         display:flex;flex-direction:column;gap:10px}
@@ -1865,6 +2048,8 @@ async function loadInbox() {
   list.innerHTML = "";
   for (const conversation of conversations || []) {
     let title = conversation.title || "Group chat";
+    let otherId = null;
+    let otherProfile = null;
     if (conversation.kind === "direct") {
       const { data: members } = await db
         .from("conversation_members")
@@ -1873,6 +2058,8 @@ async function loadInbox() {
       const other = (members || []).find(m => m.user_id !== currentUser.id);
       if (other) {
         const profile = await getChatProfile(other.user_id);
+        otherId = other.user_id;
+        otherProfile = profile;
         title = chatUserName(profile);
       } else {
         title = "Direct chat";
@@ -1896,13 +2083,13 @@ async function loadInbox() {
     const button = document.createElement("button");
     button.className = "mb-conversation";
     button.innerHTML = `
-      <span class="mb-chat-avatar">${chatEscape(title.slice(0,1).toUpperCase())}</span>
+      <span class="mb-chat-avatar">${chatAvatarHTML(otherProfile, title)}</span>
       <span class="mb-conv-info">
         <strong>${chatEscape(title)}</strong>
-        <small>${chatEscape(preview.slice(0,65))}</small>
+        <small>${chatEscape(preview.slice(0,65))}${last ? " · " + chatEscape(timeAgo(last.created_at)) : ""}</small>
       </span>
       <span>›</span>`;
-    button.addEventListener("click", () => openChat(conversation.id, title));
+    button.addEventListener("click", () => openChat(conversation.id, title, otherId));
     list.appendChild(button);
   }
 }
@@ -1924,7 +2111,7 @@ async function newDirect() {
     }
     const { data, error } = await db
       .from("profiles")
-      .select("user_id,display_name,username")
+      .select("user_id,display_name,username,avatar_path")
       .or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
       .limit(15);
     if (error) {
@@ -1933,6 +2120,7 @@ async function newDirect() {
     }
     result.innerHTML = "";
     const people = (data || []).filter(p => p.user_id !== currentUser.id);
+    for (const p of people) { if (p.avatar_path) p._avatar = await signed(p.avatar_path); }
     if (!people.length) {
       result.textContent = "No users found.";
       return;
@@ -1941,7 +2129,7 @@ async function newDirect() {
       const button = document.createElement("button");
       button.className = "mb-conversation";
       button.innerHTML = `
-        <span class="mb-chat-avatar">${chatEscape(chatUserName(person).slice(0,1).toUpperCase())}</span>
+        <span class="mb-chat-avatar">${person.avatar_path ? `<img src="${chatEscape(person._avatar || "")}" alt="">` : chatEscape(chatUserName(person).slice(0,1).toUpperCase())}</span>
         <span class="mb-conv-info">
           <strong>${chatEscape(chatUserName(person))}</strong>
           <small>@${chatEscape(person.username || "user")}</small>
@@ -1962,8 +2150,10 @@ async function startDirect(userId) {
     return;
   }
   closeModal();
-  await loadInbox();
-  await openChat(data, "Direct chat");
+  closeViewer();
+  const other = await getChatProfile(userId);
+  if (activePage !== "inbox") go("inbox");
+  await openChat(data, chatUserName(other), userId);
 }
 /* ---------- GROUP CHAT ---------- */
 async function newGroup() {
@@ -1988,7 +2178,7 @@ async function newGroup() {
     }
     const { data, error } = await db
       .from("profiles")
-      .select("user_id,display_name,username")
+      .select("user_id,display_name,username,avatar_path")
       .or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
       .limit(20);
     if (error) {
@@ -1996,8 +2186,13 @@ async function newGroup() {
       return;
     }
     result.innerHTML = "";
-    (data || []).filter(p => p.user_id !== currentUser.id).forEach(person => {
+    for (const person of (data || []).filter(p => p.user_id !== currentUser.id)) {
       const label = document.createElement("label");
+      const av = document.createElement("span");
+      av.className = "mb-chat-avatar";
+      av.style.cssText = "width:34px;height:34px";
+      if (person.avatar_path) { const im = document.createElement("img"); im.src = await signed(person.avatar_path); av.appendChild(im); }
+      else av.textContent = chatUserName(person).slice(0,1).toUpperCase();
       label.className = "mb-member-option";
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
@@ -2010,9 +2205,9 @@ async function newGroup() {
       });
       const name = document.createElement("span");
       name.textContent = chatUserName(person);
-      label.append(checkbox, name);
+      label.append(checkbox, av, name);
       result.appendChild(label);
-    });
+    }
   });
   document.getElementById("mbCreateGroupButton").addEventListener("click", createGroup);
 }
@@ -2033,11 +2228,25 @@ async function createGroup() {
   await openChat(data, title);
 }
 /* ---------- OPEN CHAT AND MESSAGES ---------- */
-async function openChat(conversationId, title = "Chat") {
+async function openChat(conversationId, title = "Chat", otherUserId = null) {
   if (!currentUser) return openAuth();
   activeChat = conversationId;
   activeChatTitle = title;
+  activeChatOther = otherUserId;
   ensureInboxLayout();
+  setupChatEvents();
+  const headImg = document.getElementById("mbChatAvatar");
+  const sub = document.getElementById("mbChatSubtitle");
+  if (otherUserId) {
+    const op = await getChatProfile(otherUserId);
+    headImg.src = op.avatar_url || avatarFallback(chatUserName(op));
+    headImg.hidden = false;
+    sub.textContent = op.username ? "@" + op.username + " · tap to view profile" : "Tap to view profile";
+  } else {
+    headImg.src = avatarFallback(title);
+    headImg.hidden = false;
+    sub.textContent = "Group chat";
+  }
   document.getElementById("mbInboxPanel").hidden = true;
   document.getElementById("mbActiveChat").hidden = false;
   document.getElementById("mbChatTitle").textContent = title;
@@ -2094,16 +2303,24 @@ async function loadMessages(silent = false) {
     } else {
       content = `<div>${chatEscape(message.content)}</div>`;
     }
+    const avatarUrl = profile?.avatar_url || avatarFallback(chatUserName(profile));
+    const isGroupChat = !activeChatOther;
     rendered.push(`
-      <div class="mb-message ${mine ? "mine" : ""}">
-        ${!mine ? `<small>${chatEscape(chatUserName(profile))}</small>` : ""}
-        ${content}
-        <time>${chatEscape(timeAgo(message.created_at))}</time>
+      <div class="mb-row ${mine ? "mine" : ""}">
+        ${!mine ? `<img class="mb-msg-avatar" src="${chatEscape(avatarUrl)}" alt="" data-uid="${chatEscape(message.sender_id)}">` : ""}
+        <div class="mb-message ${mine ? "mine" : ""}">
+          ${!mine && isGroupChat ? `<span class="mb-msg-name" data-uid="${chatEscape(message.sender_id)}">${chatEscape(chatUserName(profile))}</span>` : ""}
+          ${content}
+          <time>${chatEscape(timeAgo(message.created_at))}</time>
+        </div>
       </div>
     `);
   }
   box.innerHTML = rendered.join("") ||
     `<p class="mb-chat-muted" style="text-align:center">Say hello 👋</p>`;
+  box.querySelectorAll("[data-uid]").forEach(el => {
+    el.addEventListener("click", () => openUserProfile(el.dataset.uid));
+  });
   if (!silent || wasNearBottom) box.scrollTop = box.scrollHeight;
 }
 /* ---------- SEND TEXT ---------- */
@@ -2242,10 +2459,30 @@ function setupChatEvents() {
   const root = ensureInboxLayout();
   if (!root || root.dataset.bound === "1") return;
   root.dataset.bound = "1";
+  document.getElementById("mbHeadUser")?.addEventListener("click", () => {
+    if (activeChatOther) openUserProfile(activeChatOther);
+  });
+  const emojiBar = document.getElementById("mbEmojiBar");
+  if (emojiBar) {
+    "😀 😂 😍 🥰 😘 😎 🥺 😭 🔥 ❤️ 👍 🙏 🎉 💯 ✨ 😅".split(" ").forEach(e => {
+      const b = document.createElement("button");
+      b.textContent = e;
+      b.addEventListener("click", () => {
+        const inp = document.getElementById("mbMessageInput");
+        inp.value += e; inp.focus();
+      });
+      emojiBar.appendChild(b);
+    });
+  }
+  document.getElementById("mbEmojiButton")?.addEventListener("click", () => {
+    const bar = document.getElementById("mbEmojiBar");
+    bar.hidden = !bar.hidden;
+  });
   document.getElementById("mbNewDirect")?.addEventListener("click", newDirect);
   document.getElementById("mbNewGroup")?.addEventListener("click", newGroup);
   document.getElementById("mbBackInbox")?.addEventListener("click", () => {
     activeChat = null;
+    activeChatOther = null;
     if (chatPoller) clearInterval(chatPoller);
     chatPoller = null;
     document.getElementById("mbActiveChat").hidden = true;
