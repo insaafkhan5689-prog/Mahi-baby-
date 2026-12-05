@@ -432,9 +432,28 @@ body{transition:background .3s,color .3s;-webkit-tap-highlight-color:transparent
 .user-link strong{transition:color .15s}
 .avatar{transition:transform .2s}
 .user-link:hover .avatar{transform:scale(1.06)}
+.story-ring.seen{background:var(--line)}
 .story-ring{transition:transform .2s}
 .story:hover .story-ring{transform:scale(1.07)}
 .story-ring.mine{background:var(--line)}
+.story-add{
+  position:absolute;right:-2px;bottom:-2px;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--primary);color:white;
+  font-size:14px;line-height:22px;text-align:center;
+  border:2px solid white;cursor:pointer;
+}
+.story-view{position:relative;max-width:100%;max-height:85vh;display:flex;align-items:center;justify-content:center}
+.story-view img,.story-view video{max-width:100%;max-height:85vh;border-radius:14px}
+.story-progress{position:absolute;top:-14px;left:0;right:0;text-align:center;color:#ffffffaa;font-size:12px}
+.story-nav{
+  position:absolute;top:50%;transform:translateY(-50%);
+  border:0;border-radius:50%;width:42px;height:42px;
+  background:#ffffff22;color:white;font-size:22px;cursor:pointer;
+}
+.story-nav.prev{left:8px}
+.story-nav.next{right:8px}
+.story-nav:hover{background:#ffffff44}
 .tab{transition:all .2s}
 .post-actions button{transition:transform .15s}
 .post-actions button:active{transform:scale(1.2)}
@@ -628,12 +647,12 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
 </aside>
 </div>
 <nav class="bottom-nav">
-  <button data-nav=\"home\" onclick=\"go('home')\">⌂<br>Home</button>
-  <button data-nav=\"explore\" onclick=\"go('explore')\">⌕<br>Explore</button>
-  <button data-nav=\"post\" onclick=\"go('post')\">＋<br>Post</button>
-  <button data-nav=\"ai\" onclick=\"go('ai')\">✧<br>AI Studio</button>
-  <button data-nav=\"inbox\" onclick=\"go('inbox')\">✉<br>Inbox</button>
-  <button data-nav=\"profile\" onclick=\"go('profile')\">◉<br>Profile</button>
+  <button data-nav="home" onclick="go('home')">⌂<br>Home</button>
+  <button data-nav="explore" onclick="go('explore')">⌕<br>Explore</button>
+  <button data-nav="post" onclick="go('post')">＋<br>Post</button>
+  <button data-nav="ai" onclick="go('ai')">✧<br>AI Studio</button>
+  <button data-nav="inbox" onclick="go('inbox')">✉<br>Inbox</button>
+  <button data-nav="profile" onclick="go('profile')">◉<br>Profile</button>
 </nav>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()">
   <div class="modal-card">
@@ -741,6 +760,10 @@ function openViewer(url, type="image"){
 function closeViewer(){
   $("viewer").classList.add("hidden");
   $("viewerContent").innerHTML = "";
+  if(storyViewActive){
+    storyViewActive = false;
+    loadStories();
+  }
 }
 function formatDate(value){
   if(!value) return "";
@@ -1684,48 +1707,76 @@ async function saveProfile(){
   }
 }
 /* ---------- STORIES ---------- */
+let storyGroups = new Map();
+let storiesLoadSeq = 0;
+let storyViewActive = false;
+function seenStoryIds(){
+  try{ return new Set(JSON.parse(localStorage.getItem("mb-seen-stories")||"[]")); }
+  catch(e){ return new Set(); }
+}
+function markStoriesSeen(ids){
+  const seen = seenStoryIds();
+  ids.forEach(id=>seen.add(id));
+  try{ localStorage.setItem("mb-seen-stories",JSON.stringify([...seen].slice(-500))); }catch(e){}
+}
 async function loadStories(){
   const container = $("stories");
   if(!container) return;
+  const seq = ++storiesLoadSeq;
   const {data,error} = await db
     .from("stories")
-    .select("id,user_id,storage_path,media_type,created_at,expires_at")
+    .select("id,user_id,storage_path,media_type,caption,created_at,expires_at")
     .gt("expires_at",new Date().toISOString())
     .order("created_at",{ascending:false})
     .limit(30);
+  if(seq!==storiesLoadSeq) return;
   if(error){
     console.warn("Stories unavailable:",error.message);
     container.innerHTML =
       `<div class="empty">Stories are not configured yet.</div>`;
     return;
   }
+  storyGroups = new Map();
+  for(const story of (data || [])){
+    if(!storyGroups.has(story.user_id)) storyGroups.set(story.user_id,[]);
+    storyGroups.get(story.user_id).push(story);
+  }
   container.innerHTML = "";
+  const seen = seenStoryIds();
   if(currentUser){
+    const mine = storyGroups.get(currentUser.id) || [];
+    const mineSeen = mine.length>0 && mine.every(s=>seen.has(s.id));
     const add = document.createElement("div");
     add.className = "story";
     add.innerHTML = `
-      <div class="story-ring mine">
+      <div class="story-ring ${mine.length ? (mineSeen ? "seen" : "") : "mine"}" style="position:relative">
         <img src="${escapeHTML(currentProfile?.avatar_url || avatarFallback(currentProfile?.display_name))}">
+        <span class="story-add" title="Add a story">＋</span>
       </div>
-      <small>＋ Your story</small>
+      <small>Your story</small>
     `;
-    add.onclick = uploadStory;
+    add.querySelector(".story-add").onclick = event=>{
+      event.stopPropagation();
+      uploadStory();
+    };
+    add.onclick = ()=>{ mine.length ? viewStory(currentUser.id) : uploadStory(); };
     container.appendChild(add);
   }
-  const users = new Set();
-  for(const story of (data || [])){
-    if(users.has(story.user_id)) continue;
-    users.add(story.user_id);
-    const profile = await getProfile(story.user_id);
+  for(const [userId] of storyGroups){
+    if(currentUser && userId===currentUser.id) continue;
+    const stories = storyGroups.get(userId);
+    const profile = await getProfile(userId);
+    if(seq!==storiesLoadSeq) return;
+    const allSeen = stories.every(s=>seen.has(s.id));
     const item = document.createElement("div");
     item.className = "story";
     item.innerHTML = `
-      <div class="story-ring">
+      <div class="story-ring ${allSeen ? "seen" : ""}">
         <img src="${escapeHTML(profile.avatar_url || avatarFallback(profile.display_name))}">
       </div>
       <small>${escapeHTML(profile.display_name || "User")}</small>
     `;
-    item.onclick = ()=>viewStory(story);
+    item.onclick = ()=>viewStory(userId);
     container.appendChild(item);
   }
 }
@@ -1771,10 +1822,29 @@ async function publishStory(){
     notify(error.message || "Story upload failed.");
   }
 }
-async function viewStory(story){
+async function viewStory(userId,index=0){
+  const stories = (storyGroups.get(userId)||[])
+    .slice()
+    .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  if(!stories.length) return;
+  index = Math.max(0,Math.min(index,stories.length-1));
+  const story = stories[index];
+  markStoriesSeen([story.id]);
+  storyViewActive = true;
   const url = await signed(story.storage_path);
   const type = mediaType(story.storage_path,story.media_type);
-  openViewer(url,type);
+  const media = type==="video"
+    ? `<video src="${escapeHTML(url)}" controls autoplay playsinline></video>`
+    : `<img src="${escapeHTML(url)}" alt="Story">`;
+  $("viewerContent").innerHTML = `
+    <div class="story-view">
+      <div class="story-progress">${index+1} / ${stories.length}${story.caption?" · "+escapeHTML(story.caption):""}</div>
+      ${media}
+      ${index>0?`<button class="story-nav prev" onclick="viewStory('${escapeHTML(userId)}',${index-1})">‹</button>`:""}
+      ${index<stories.length-1?`<button class="story-nav next" onclick="viewStory('${escapeHTML(userId)}',${index+1})">›</button>`:""}
+    </div>
+  `;
+  $("viewer").classList.remove("hidden");
 }
 /* ---------- AI STUDIO PREVIEW ---------- */
 $("aiFile")?.addEventListener("change",event=>{
@@ -2501,6 +2571,11 @@ function setupChatEvents() {
   });
   document.getElementById("mbGifButton")?.addEventListener("click", toggleGifs);
   document.getElementById("mbStickerButton")?.addEventListener("click", toggleStickers);
+  let giphySearchTimer = null;
+  document.getElementById("mbGifSearch")?.addEventListener("input", () => {
+    clearTimeout(giphySearchTimer);
+    giphySearchTimer = setTimeout(searchGiphy, 450);
+  });
   document.getElementById("mbGifSearch")?.addEventListener("keydown", event => {
     if (event.key === "Enter") searchGiphy();
   });
