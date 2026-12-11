@@ -496,6 +496,7 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
   <div class="logo" onclick="go('home')">MAHI BABY</div>
   <div class="top-actions">
     <button class="icon-btn" onclick="go('explore')" aria-label="Search">⌕</button>
+    <button class="icon-btn" id="notifBtn" onclick="openNotifications()" aria-label="Notifications">🔔<span id="notifBadge" class="badge hidden"></span></button>
     <button id="authButton" class="btn soft" onclick="openAuth()">Log in</button>
     <button class="icon-btn theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle dark mode">☾</button>
     <button class="icon-btn" id="topProfile" onclick="go('profile')" aria-label="Profile">◉</button>
@@ -525,6 +526,7 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
   <div class="tabs">
     <button class="tab active" id="latestTab">Latest</button>
     <button class="tab" id="trendingTab">Trending</button>
+    <button class="tab" id="followingTab">Following</button>
   </div>
   <div id="feedGrid" class="feed">
     <div class="empty">Loading public posts…</div>
@@ -545,6 +547,7 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
     <div id="peopleResults" class="person-list" style="margin-top:14px"></div>
     <div id="postSearchResults" class="feed hidden" style="margin-top:14px"></div>
   </div>
+  <div id="trendingTags" class="panel hidden"></div>
 </section>
 <section id="postPage" class="hidden">
   <div class="panel">
@@ -893,6 +896,8 @@ function updatePostNotice(){
     ? "You are logged in. Choose a photo or video to publish."
     : "Log in to upload photos and videos.";
 }
+/* AI Studio was removed in v5; this stays as a harmless stub so nothing throws. */
+function updateAINotice(){}
 /* ---------- AUTHENTICATION ---------- */
 function openAuth(){
   showModal("Welcome to MAHI BABY",`
@@ -2782,6 +2787,1179 @@ if (typeof db !== "undefined") {
     }catch(e){ return file; }
   }
   window.uploadFile=async function(file,folder){ return _upload(await shrink(file),folder); };
+})();
+</script>
+<style>
+/* ===== v6 + v7 additions ===== */
+#notifBtn{position:relative}
+.badge{position:absolute;top:-3px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e0245e;color:#fff;font-size:10px;line-height:17px;font-weight:700;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.notif-item{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:11px 6px;color:inherit;cursor:pointer;border-radius:0}
+.notif-item:last-child{border-bottom:0}
+.notif-item.unread{background:var(--surface2);border-radius:12px;border-bottom-color:transparent}
+.notif-icon{font-size:18px;line-height:1.3}
+.notif-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.notif-body strong{font-weight:600;font-size:13px;line-height:1.4}
+.reaction-bar{display:flex;gap:6px;flex-wrap:wrap;padding:0 13px 12px}
+.reaction-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:4px 9px;font-size:13px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
+.reaction-chip.zero{opacity:.5}
+.reaction-chip.on{background:var(--surface2);border-color:var(--primary);opacity:1}
+.reaction-chip:active{transform:scale(1.15)}
+.reaction-chip .r-count{font-size:11px;font-weight:700;color:var(--primary)}
+.hashtag{color:var(--primary);font-weight:600;text-decoration:none;cursor:pointer}
+.tag-cloud{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag-pill{border:1px solid var(--line);background:var(--surface2);color:var(--primary);border-radius:15px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.tag-pill small{opacity:.6;font-weight:500}
+.story-views-chip{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:#000000b3;color:#fff;font-size:10px;padding:1px 7px;border-radius:9px;white-space:nowrap;cursor:pointer}
+.viewer-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.viewer-row:last-child{border-bottom:0}
+.profile-stats{flex-wrap:wrap;gap:14px 16px}
+.stat-social{white-space:nowrap}
+.profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mb-react-bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.mb-react-chip{background:#00000014!important;color:inherit!important;border-radius:11px!important;padding:2px 8px!important;font-size:11px!important;font-weight:600!important;box-shadow:none!important}
+.mb-react-chip.on{background:#a9437022!important;box-shadow:inset 0 0 0 1px #a94370aa!important}
+.mb-react-add{background:transparent!important;color:#8a6d7d!important;padding:2px 6px!important;font-size:12px!important;border-radius:10px!important;box-shadow:none!important}
+.mb-message.mine .mb-react-add{color:#5b2f45!important}
+.mb-message.mine .mb-react-chip{background:#00000010!important}
+.mb-react-pick{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.mb-react-pick button{background:#00000014!important;padding:3px 7px!important;font-size:15px!important;border-radius:10px!important;box-shadow:none!important}
+#feedSentinel{text-align:center;padding:18px 0;width:100%}
+</style>
+<script>
+/* =========================================================
+   MAHI BABY — PART 4 (v6 + v7)
+   Story views · Notifications · Reactions · Follow ·
+   Report/Block · Hashtags · Infinite scroll · Install as app
+   Har feature agar table na mile to chup-chaap band ho jata hai.
+========================================================= */
+(function(){
+  "use strict";
+  const W = window;
+  const byId = id => document.getElementById(id);
+  const esc = value => (typeof escapeHTML === "function" ? escapeHTML(value) : String(value ?? ""));
+  const toast = message => { try{ notify(message); }catch(e){} };
+  const isMissing = error => !!error && /PGRST205|schema cache|does not exist/i.test(String(error.message || error.code || ""));
+  const warned = new Set();
+  function warnOnce(key, error){
+    if(warned.has(key)) return;
+    warned.add(key);
+    console.warn("[mahi] "+key+":", (error && error.message) || error);
+  }
+  function pick(row, keys, fallback = null){
+    if(!row) return fallback;
+    for(const key of keys){
+      if(row[key] !== undefined && row[key] !== null) return row[key];
+    }
+    return fallback;
+  }
+  const state = {
+    following: new Set(),
+    hidden: new Set(),
+    myStoryViews: new Set(),
+    feed: { offset:0, hasMore:true, loading:false, mode:"latest", observer:null },
+    notif: { unread:0, items:[], timer:null },
+    installPrompt: null
+  };
+  let pendingReport = null;
+  const off = new Set();
+  function featureOff(key, error){
+    if(isMissing(error)) off.add(key);
+  }
+
+  /* ---------- SOCIAL GRAPH (follows + blocks) ---------- */
+  async function loadSocialGraph(){
+    state.following = new Set();
+    state.hidden = new Set();
+    if(!currentUser) return;
+    try{
+      if(off.has("follows")) throw new Error("follows off");
+      const {data, error} = await db
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", currentUser.id)
+        .limit(1000);
+      if(error){ featureOff("follows", error); warnOnce("follows", error); }
+      else (data || []).forEach(row => { if(row.following_id) state.following.add(row.following_id); });
+    }catch(error){ featureOff("follows", error); warnOnce("follows", error); }
+    try{
+      if(off.has("blocks")) throw new Error("blocks off");
+      const {data, error} = await db
+        .from("blocks")
+        .select("blocker_id,blocked_id")
+        .or(`blocker_id.eq.${currentUser.id},blocked_id.eq.${currentUser.id}`)
+        .limit(1000);
+      if(error){ featureOff("blocks", error); warnOnce("blocks", error); }
+      else (data || []).forEach(row => {
+        if(row.blocker_id) state.hidden.add(row.blocker_id);
+        if(row.blocked_id) state.hidden.add(row.blocked_id);
+      });
+    }catch(error){ featureOff("blocks", error); warnOnce("blocks", error); }
+  }
+
+  /* ---------- FEED (infinite scroll + following + blocked) ---------- */
+  const PAGE_SIZE = 12;
+  function feedSentinel(){
+    const home = byId("homePage");
+    if(!home) return null;
+    let sentinel = byId("feedSentinel");
+    if(!sentinel){
+      sentinel = document.createElement("div");
+      sentinel.id = "feedSentinel";
+      sentinel.className = "empty hidden";
+      home.appendChild(sentinel);
+    }
+    return sentinel;
+  }
+  function ensureFeedObserver(){
+    if(state.feed.observer || !("IntersectionObserver" in window)) return;
+    const sentinel = feedSentinel();
+    if(!sentinel) return;
+    state.feed.observer = new IntersectionObserver(entries => {
+      if(entries.some(entry => entry.isIntersecting)) loadMoreFeed();
+    }, { rootMargin:"600px 0px" });
+    state.feed.observer.observe(sentinel);
+  }
+  async function fetchFeedPage(from){
+    let query = db
+      .from("photo_posts")
+      .select("id,user_id,storage_path,caption,created_at,media_type")
+      .order("created_at",{ascending:false})
+      .range(from, from + PAGE_SIZE - 1);
+    if(state.feed.mode === "following"){
+      const ids = [...state.following];
+      if(!ids.length) return { posts:[], raw:0, done:true };
+      query = query.in("user_id", ids);
+    }
+    const {data, error} = await query;
+    if(error) throw error;
+    const raw = (data || []).length;
+    let posts = (data || []).filter(post => !state.hidden.has(post.user_id));
+    if(state.feed.mode === "trending" && posts.length){
+      const {data:likeRows} = await db
+        .from("photo_likes")
+        .select("post_id")
+        .in("post_id", posts.map(post => post.id));
+      const counts = {};
+      (likeRows || []).forEach(row => { counts[row.post_id] = (counts[row.post_id] || 0) + 1; });
+      posts = posts.slice().sort((a,b) =>
+        (counts[b.id] || 0) - (counts[a.id] || 0) ||
+        new Date(b.created_at) - new Date(a.created_at)
+      );
+    }
+    return { posts, raw, done: raw < PAGE_SIZE };
+  }
+  W.loadFeed = async function(){
+    const grid = byId("feedGrid");
+    if(!grid) return;
+    state.feed.offset = 0;
+    state.feed.hasMore = true;
+    state.feed.loading = false;
+    grid.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+    const sentinel = feedSentinel();
+    if(sentinel){ sentinel.classList.add("hidden"); sentinel.textContent = ""; }
+    await loadSocialGraph();
+    if(state.feed.mode === "following" && !state.following.size){
+      feedPosts = [];
+      grid.innerHTML = `<div class="empty">Abhi kisi ko follow nahi kiya. Explore me jaake Follow dabao.</div>`;
+      return;
+    }
+    try{
+      const {posts, raw, done} = await fetchFeedPage(0);
+      feedPosts = posts;
+      state.feed.offset = raw;
+      state.feed.hasMore = !done;
+      if(!posts.length){
+        grid.innerHTML = state.feed.mode === "following"
+          ? `<div class="empty">Follow kiye logon ki koi post nahi.</div>`
+          : `<div class="empty">No posts yet. Be the first to share a moment!</div>`;
+        return;
+      }
+      const elements = await Promise.all(posts.map(post => renderPost(post).catch(error => {
+        console.error(error);
+        return null;
+      })));
+      grid.innerHTML = "";
+      elements.forEach(element => { if(element) grid.appendChild(element); });
+      if(state.feed.hasMore && sentinel) sentinel.classList.remove("hidden");
+      ensureFeedObserver();
+    }catch(error){
+      console.error(error);
+      grid.innerHTML = `<div class="empty">Could not load posts. Check database permissions.</div>`;
+    }
+  };
+  async function loadMoreFeed(){
+    if(state.feed.loading || !state.feed.hasMore) return;
+    const grid = byId("feedGrid");
+    if(!grid) return;
+    state.feed.loading = true;
+    const sentinel = feedSentinel();
+    if(sentinel){ sentinel.classList.remove("hidden"); sentinel.textContent = "Aur posts load ho rahi hain…"; }
+    try{
+      const {posts, raw, done} = await fetchFeedPage(state.feed.offset);
+      state.feed.offset += raw;
+      state.feed.hasMore = !done && raw > 0;
+      if(posts.length){
+        const elements = await Promise.all(posts.map(post => renderPost(post).catch(() => null)));
+        elements.forEach(element => { if(element) grid.appendChild(element); });
+        feedPosts = feedPosts.concat(posts);
+      }
+      if(sentinel){
+        if(state.feed.hasMore) sentinel.textContent = "";
+        else { sentinel.textContent = "Bas, sab posts dekh li 🎉"; }
+      }
+    }catch(error){
+      console.error(error);
+      if(sentinel) sentinel.textContent = "";
+      state.feed.hasMore = false;
+    }finally{
+      state.feed.loading = false;
+    }
+  }
+  W.setFeedMode = async function(mode){
+    state.feed.mode = mode;
+    try{ feedMode = mode; }catch(e){}
+    ["latest","trending","following"].forEach(name => {
+      const tab = byId(name+"Tab");
+      if(tab) tab.classList.toggle("active", name === mode);
+    });
+    await W.loadFeed();
+  };
+  function wireFeedTabs(){
+    const followingTab = byId("followingTab");
+    if(followingTab) followingTab.addEventListener("click", () => W.setFeedMode("following"));
+  }
+
+  /* ---------- POST REACTIONS ---------- */
+  const POST_EMOJI = ["❤️","😂","😮","😢","🔥","👏"];
+  const EMOJI_KEYS = ["emoji","reaction","reaction_type","type"];
+  const ACTOR_KEYS = ["user_id","reactor_id","viewer_id"];
+  function addReactionBar(card, postId){
+    if(!card || !postId || card.querySelector(".reaction-bar")) return;
+    const actions = card.querySelector(".post-actions");
+    if(!actions) return;
+    const bar = document.createElement("div");
+    bar.className = "reaction-bar";
+    bar.dataset.postId = postId;
+    bar.innerHTML = POST_EMOJI.map(emoji =>
+      `<button class="reaction-chip zero" data-emoji="${emoji}" aria-label="React ${emoji}">`+
+      `<span class="r-emoji">${emoji}</span><span class="r-count"></span></button>`
+    ).join("");
+    actions.insertAdjacentElement("afterend", bar);
+    bar.querySelectorAll(".reaction-chip").forEach(button => {
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        toggleReaction(postId, button.dataset.emoji, bar);
+      });
+    });
+    loadReactions(postId, bar);
+  }
+  async function fetchReactions(postId){
+    if(off.has("photo_reactions")) return null;
+    try{
+      const {data, error} = await db
+        .from("photo_reactions")
+        .select("*")
+        .eq("post_id", postId)
+        .limit(500);
+      if(error){ featureOff("photo_reactions", error); warnOnce("photo_reactions", error); return null; }
+      return data || [];
+    }catch(error){ featureOff("photo_reactions", error); warnOnce("photo_reactions", error); return null; }
+  }
+  function paintReactions(bar, rows){
+    const counts = new Map();
+    const mine = new Set();
+    (rows || []).forEach(row => {
+      const emoji = pick(row, EMOJI_KEYS);
+      if(!emoji) return;
+      counts.set(emoji, (counts.get(emoji) || 0) + 1);
+      if(currentUser && pick(row, ACTOR_KEYS) === currentUser.id) mine.add(emoji);
+    });
+    bar.querySelectorAll(".reaction-chip").forEach(button => {
+      const emoji = button.dataset.emoji;
+      const count = counts.get(emoji) || 0;
+      button.querySelector(".r-count").textContent = count ? String(count) : "";
+      button.classList.toggle("on", mine.has(emoji));
+      button.classList.toggle("zero", count === 0);
+    });
+  }
+  async function loadReactions(postId, bar){
+    const rows = await fetchReactions(postId);
+    if(rows === null) return;
+    paintReactions(bar, rows);
+  }
+  async function toggleReaction(postId, emoji, bar){
+    if(!currentUser) return openAuth();
+    try{
+      const {data, error} = await db
+        .from("photo_reactions")
+        .select("*")
+        .eq("post_id", postId)
+        .eq("user_id", currentUser.id)
+        .limit(20);
+      if(error){
+        if(isMissing(error)) return toast("Reactions abhi set nahi hue (SQL chalao).");
+        throw error;
+      }
+      const existing = (data || []).find(row => pick(row, EMOJI_KEYS) === emoji);
+      if(existing){
+        const {error:deleteError} = await db.from("photo_reactions").delete().eq("id", existing.id);
+        if(deleteError) throw deleteError;
+      }else{
+        const {error:insertError} = await db.from("photo_reactions").insert({
+          post_id: postId,
+          user_id: currentUser.id,
+          emoji
+        });
+        if(insertError){
+          if(insertError.code !== "23505") throw insertError;
+          await db.from("photo_reactions").delete()
+            .eq("post_id", postId)
+            .eq("user_id", currentUser.id);
+          const {error:retryError} = await db.from("photo_reactions").insert({
+            post_id: postId,
+            user_id: currentUser.id,
+            emoji
+          });
+          if(retryError) throw retryError;
+        }
+      }
+      await loadReactions(postId, bar);
+    }catch(error){
+      console.error(error);
+      if(isMissing(error)) toast("Reactions abhi set nahi hue (SQL chalao).");
+      else toast(error.message || "Reaction fail.");
+    }
+  }
+
+  /* ---------- NOTIFICATIONS ---------- */
+  async function fetchNotifications(){
+    if(!currentUser || off.has("notifications")) return null;
+    try{
+      const {data, error} = await db
+        .from("notifications")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("created_at",{ascending:false})
+        .limit(50);
+      if(error){ featureOff("notifications", error); warnOnce("notifications", error); return null; }
+      return data || [];
+    }catch(error){ featureOff("notifications", error); warnOnce("notifications", error); return null; }
+  }
+  async function refreshNotifications(){
+    const badge = byId("notifBadge");
+    if(!currentUser){
+      if(badge) badge.classList.add("hidden");
+      state.notif.unread = 0;
+      return;
+    }
+    const rows = await fetchNotifications();
+    if(!rows){
+      if(badge) badge.classList.add("hidden");
+      return;
+    }
+    state.notif.items = rows;
+    state.notif.unread = rows.filter(row => !row.is_read).length;
+    if(badge){
+      badge.textContent = state.notif.unread > 9 ? "9+" : String(state.notif.unread);
+      badge.classList.toggle("hidden", state.notif.unread === 0);
+    }
+  }
+  W.openNotifications = async function(){
+    if(!currentUser) return openAuth();
+    showModal("Notifications", `<div class="stack" id="notifList"><div class="empty">Loading…</div></div>`);
+    const rows = await fetchNotifications();
+    const list = byId("notifList");
+    if(!list) return;
+    if(rows === null){
+      list.innerHTML = `<div class="empty">Notifications abhi set nahi hue (SQL chalao).</div>`;
+      return;
+    }
+    if(!rows.length){
+      list.innerHTML = `<div class="empty">Abhi koi notification nahi.</div>`;
+      return;
+    }
+    const icons = { like:"❤️", comment:"💬", follow:"👤", reaction:"😀", story:"👁", mention:"@" };
+    list.innerHTML = rows.map(row => {
+      const type = pick(row,["notification_type","type"],"info");
+      const icon = icons[type] || "🔔";
+      const message = pick(row,["message","body","text"],"Notification");
+      const postId = pick(row,["post_id","post"],"");
+      return `<button class="notif-item ${row.is_read ? "" : "unread"}" data-post="${esc(postId)}">`+
+        `<span class="notif-icon">${icon}</span>`+
+        `<span class="notif-body"><strong>${esc(message)}</strong>`+
+        `<small class="muted">${esc(timeAgo(pick(row,["created_at","ts"],null)))}</small></span></button>`;
+    }).join("");
+    list.querySelectorAll(".notif-item").forEach(item => {
+      item.addEventListener("click", () => {
+        const postId = item.dataset.post;
+        closeModal();
+        if(postId) W.openSharedPost(postId);
+      });
+    });
+    try{
+      await db.from("notifications")
+        .update({is_read:true})
+        .eq("user_id", currentUser.id)
+        .or("is_read.eq.false,is_read.is.null");
+    }catch(error){ warnOnce("notif-read", error); }
+    await refreshNotifications();
+  };
+  function startNotifPolling(){
+    if(state.notif.timer) clearInterval(state.notif.timer);
+    state.notif.timer = setInterval(() => {
+      if(document.visibilityState === "visible" && currentUser) refreshNotifications();
+    }, 90000);
+  }
+
+  /* ---------- STORIES: server-side views + rings + viewers ---------- */
+  async function fetchMyStoryViews(){
+    state.myStoryViews = new Set();
+    if(!currentUser || off.has("story_views")) return;
+    const attempts = ["viewer_id","user_id"];
+    for(const column of attempts){
+      try{
+        const {data, error} = await db
+          .from("story_views")
+          .select("*")
+          .eq(column, currentUser.id)
+          .limit(1000);
+        if(error){ featureOff("story_views", error); warnOnce("story_views", error); continue; }
+        (data || []).forEach(row => {
+          const storyId = pick(row,["story_id","story"]);
+          if(storyId) state.myStoryViews.add(storyId);
+        });
+        return;
+      }catch(error){ warnOnce("story_views", error); }
+    }
+  }
+  function seenSet(){
+    const seen = new Set();
+    try{
+      JSON.parse(localStorage.getItem("mb-seen-stories") || "[]").forEach(id => seen.add(id));
+    }catch(e){}
+    state.myStoryViews.forEach(id => seen.add(id));
+    return seen;
+  }
+  W.loadStories = async function(){
+    const container = byId("stories");
+    if(!container) return;
+    const seq = ++storiesLoadSeq;
+    const {data, error} = await db
+      .from("stories")
+      .select("id,user_id,storage_path,media_type,caption,created_at,expires_at")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at",{ascending:false})
+      .limit(30);
+    if(seq !== storiesLoadSeq) return;
+    if(error){
+      console.warn("Stories unavailable:", error.message);
+      container.innerHTML = `<div class="empty">Stories are not configured yet.</div>`;
+      return;
+    }
+    storyGroups = new Map();
+    (data || []).forEach(story => {
+      if(!storyGroups.has(story.user_id)) storyGroups.set(story.user_id, []);
+      storyGroups.get(story.user_id).push(story);
+    });
+    await fetchMyStoryViews();
+    if(seq !== storiesLoadSeq) return;
+    const seen = seenSet();
+    container.innerHTML = "";
+    if(currentUser){
+      const mine = storyGroups.get(currentUser.id) || [];
+      const mineSeen = mine.length > 0 && mine.every(story => seen.has(story.id));
+      const add = document.createElement("div");
+      add.className = "story";
+      add.innerHTML = `
+        <div class="story-ring ${mine.length ? (mineSeen ? "seen" : "") : "mine"}" style="position:relative">
+          <img src="${esc(currentProfile?.avatar_url || avatarFallback(currentProfile?.display_name))}">
+          <span class="story-add" title="Add a story">＋</span>
+          ${mine.length ? `<span class="story-views-chip" title="Story viewers">👁 <b>…</b></span>` : ""}
+        </div>
+        <small>Your story</small>
+      `;
+      add.querySelector(".story-add").onclick = event => {
+        event.stopPropagation();
+        uploadStory();
+      };
+      const chip = add.querySelector(".story-views-chip");
+      if(chip){
+        chip.onclick = event => {
+          event.stopPropagation();
+          openStoryViewers();
+        };
+      }
+      add.onclick = () => { mine.length ? viewStory(currentUser.id) : uploadStory(); };
+      container.appendChild(add);
+      if(mine.length) fillMyStoryViewCount(chip, mine.map(story => story.id));
+    }
+    for(const [userId] of storyGroups){
+      if(currentUser && userId === currentUser.id) continue;
+      const stories = storyGroups.get(userId);
+      const profile = await getProfile(userId);
+      if(seq !== storiesLoadSeq) return;
+      const allSeen = stories.every(story => seen.has(story.id));
+      const item = document.createElement("div");
+      item.className = "story";
+      item.innerHTML = `
+        <div class="story-ring ${allSeen ? "seen" : ""}">
+          <img src="${esc(profile.avatar_url || avatarFallback(profile.display_name))}">
+        </div>
+        <small>${esc(profile.display_name || "User")}</small>
+      `;
+      item.onclick = () => viewStory(userId);
+      container.appendChild(item);
+    }
+  };
+  async function storyViewRows(storyIds){
+    if(off.has("story_views")) return null;
+    try{
+      const {data, error} = await db
+        .from("story_views")
+        .select("*")
+        .in("story_id", storyIds)
+        .limit(500);
+      if(error){ featureOff("story_views", error); warnOnce("story_views", error); return null; }
+      return data || [];
+    }catch(error){ featureOff("story_views", error); warnOnce("story_views", error); return null; }
+  }
+  async function fillMyStoryViewCount(chip, storyIds){
+    if(!chip) return;
+    const rows = await storyViewRows(storyIds);
+    if(rows === null){ chip.remove(); return; }
+    const viewers = new Set();
+    rows.forEach(row => {
+      const viewer = pick(row,["viewer_id","user_id","viewer"]);
+      if(viewer) viewers.add(viewer);
+    });
+    const bold = chip.querySelector("b");
+    if(bold) bold.textContent = String(viewers.size);
+  }
+  W.openStoryViewers = async function(){
+    if(!currentUser) return openAuth();
+    const mine = storyGroups.get(currentUser.id) || [];
+    if(!mine.length) return toast("Pehle story daalo.");
+    showModal("Story viewers", `<div class="stack" id="viewerList"><div class="empty">Loading…</div></div>`);
+    const rows = await storyViewRows(mine.map(story => story.id));
+    const list = byId("viewerList");
+    if(!list) return;
+    if(rows === null){
+      list.innerHTML = `<div class="empty">Story views abhi set nahi hue (SQL chalao).</div>`;
+      return;
+    }
+    if(!rows.length){
+      list.innerHTML = `<div class="empty">Abhi kisi ne story nahi dekhi.</div>`;
+      return;
+    }
+    const byViewer = new Map();
+    rows.forEach(row => {
+      const viewer = pick(row,["viewer_id","user_id","viewer"]);
+      if(!viewer) return;
+      const at = pick(row,["created_at","viewed_at","ts"],null);
+      const prev = byViewer.get(viewer);
+      if(!prev || (at && new Date(at) > new Date(prev))) byViewer.set(viewer, at);
+    });
+    list.innerHTML = "";
+    for(const [viewer, at] of byViewer){
+      const profile = await getProfile(viewer);
+      const row = document.createElement("div");
+      row.className = "viewer-row";
+      row.innerHTML = `
+        <img class="avatar small user-link" src="${esc(profile.avatar_url || avatarFallback(profile.display_name))}">
+        <div style="flex:1;min-width:0">
+          <strong>${esc(profile.display_name || "User")}</strong>
+          <div class="muted small">@${esc(profile.username || "member")} · ${esc(timeAgo(at))}</div>
+        </div>
+      `;
+      row.querySelector(".avatar").onclick = () => openUserProfile(viewer);
+      list.appendChild(row);
+    }
+  };
+  async function recordStoryView(userId, index){
+    if(!currentUser || userId === currentUser.id) return;
+    const list = (storyGroups.get(userId) || [])
+      .slice()
+      .sort((a,b) => new Date(a.created_at) - new Date(b.created_at));
+    const story = list[Math.max(0, Math.min(index, list.length - 1))];
+    if(!story) return;
+    const {data:existing, error} = await db
+      .from("story_views")
+      .select("id")
+      .eq("story_id", story.id)
+      .eq("viewer_id", currentUser.id)
+      .limit(1);
+    if(error){ warnOnce("story_views", error); return; }
+    if(existing && existing.length) return;
+    const {error:insertError} = await db
+      .from("story_views")
+      .insert({ story_id: story.id, viewer_id: currentUser.id });
+    if(insertError){ warnOnce("story-view-insert", insertError); return; }
+    state.myStoryViews.add(story.id);
+  }
+  const baseViewStory = W.viewStory;
+  W.viewStory = async function(userId, index = 0){
+    const result = await baseViewStory.apply(this, arguments);
+    try{ await recordStoryView(userId, index); }catch(error){ warnOnce("story-view", error); }
+    return result;
+  };
+
+  /* ---------- FOLLOW ---------- */
+  async function followCounts(userId){
+    if(off.has("follows")) return null;
+    try{
+      const [followers, following] = await Promise.all([
+        db.from("follows").select("*",{count:"exact",head:true}).eq("following_id", userId),
+        db.from("follows").select("*",{count:"exact",head:true}).eq("follower_id", userId)
+      ]);
+      if(followers.error){ featureOff("follows", followers.error); warnOnce("follows", followers.error); }
+      if(following.error){ featureOff("follows", following.error); warnOnce("follows", following.error); }
+      return { followers: followers.count || 0, following: following.count || 0 };
+    }catch(error){ warnOnce("follows", error); return null; }
+  }
+  W.toggleFollow = async function(userId, button){
+    if(!currentUser) return openAuth();
+    if(!userId || userId === currentUser.id) return;
+    if(button) button.disabled = true;
+    try{
+      if(state.following.has(userId)){
+        const {error} = await db.from("follows")
+          .delete()
+          .eq("follower_id", currentUser.id)
+          .eq("following_id", userId);
+        if(error) throw error;
+        state.following.delete(userId);
+      }else{
+        const {error} = await db.from("follows").insert({
+          follower_id: currentUser.id,
+          following_id: userId
+        });
+        if(error) throw error;
+        state.following.add(userId);
+      }
+      const nowFollowing = state.following.has(userId);
+      if(button){
+        button.textContent = nowFollowing ? "Following" : "Follow";
+        button.classList.toggle("soft", nowFollowing);
+      }
+      const counts = await followCounts(userId);
+      const label = document.querySelector("#profileContent .js-followers");
+      if(counts && label) label.textContent = String(counts.followers);
+      if(state.feed.mode === "following" && activePage === "home") W.loadFeed();
+    }catch(error){
+      console.error(error);
+      if(isMissing(error)) toast("Follow feature abhi set nahi hua (SQL chalao).");
+      else toast(error.message || "Follow fail.");
+    }finally{
+      if(button) button.disabled = false;
+    }
+  };
+  const baseOpenProfile = W.openProfile;
+  W.openProfile = async function(userId){
+    const result = await baseOpenProfile.apply(this, arguments);
+    try{ await decorateProfile(userId); }catch(error){ warnOnce("profile-decorate", error); }
+    return result;
+  };
+  async function decorateProfile(userId){
+    if(!userId) return;
+    const container = byId("profileContent");
+    if(!container) return;
+    const head = container.querySelector(".profile-head");
+    if(!head) return;
+    const isOwn = !!(currentUser && currentUser.id === userId);
+    const stats = head.querySelector(".profile-stats");
+    if(stats && !stats.querySelector(".stat-social")){
+      const counts = await followCounts(userId);
+      if(counts){
+        stats.insertAdjacentHTML("beforeend",
+          `<span class="stat-social"><strong class="js-followers">${counts.followers}</strong><br>Followers</span>`+
+          `<span class="stat-social"><strong class="js-following">${counts.following}</strong><br>Following</span>`
+        );
+      }
+    }
+    if(isOwn || !currentUser || head.querySelector(".profile-actions")) return;
+    const following = state.following.has(userId);
+    const blocked = state.hidden.has(userId);
+    const holder = document.createElement("div");
+    holder.className = "profile-actions";
+    holder.innerHTML = `
+      <button class="btn ${following ? "soft" : ""}" id="pfFollowBtn">${following ? "Following" : "Follow"}</button>
+      <button class="btn outline small" id="pfBlockBtn">${blocked ? "Unblock" : "Block"}</button>
+      <button class="btn outline small" id="pfReportBtn">Report</button>
+    `;
+    head.appendChild(holder);
+    byId("pfFollowBtn").onclick = () => W.toggleFollow(userId, byId("pfFollowBtn"));
+    byId("pfBlockBtn").onclick = () => W.toggleBlock(userId);
+    byId("pfReportBtn").onclick = () => openReport({ userId });
+  }
+
+  /* ---------- REPORT / BLOCK ---------- */
+  function openReport(target){
+    if(!currentUser) return openAuth();
+    pendingReport = target || null;
+    showModal("Report", `
+      <div class="field">
+        <label>Reason</label>
+        <select id="reportReason">
+          <option value="spam">Spam</option>
+          <option value="nudity">Nudity / adult</option>
+          <option value="harassment">Harassment</option>
+          <option value="hate">Hate speech</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Details (optional)</label>
+        <textarea id="reportDetails" maxlength="500" placeholder="Kya problem hai?"></textarea>
+      </div>
+      <button class="btn" onclick="submitReport()">Send report</button>
+    `);
+  }
+  W.reportPost = function(postId, userId){
+    openReport({ postId, userId });
+  };
+  W.reportUser = function(userId){
+    openReport({ userId });
+  };
+  W.submitReport = async function(){
+    if(!currentUser) return openAuth();
+    const target = pendingReport || {};
+    const reason = byId("reportReason")?.value || "other";
+    const details = byId("reportDetails")?.value.trim() || "";
+    try{
+      const {error} = await db.from("reports").insert({
+        reporter_id: currentUser.id,
+        reported_user_id: target.userId || null,
+        post_id: target.postId || null,
+        reason,
+        details
+      });
+      if(error) throw error;
+      pendingReport = null;
+      closeModal();
+      toast("Report bhej diya. Shukriya.");
+    }catch(error){
+      console.error(error);
+      if(isMissing(error)) toast("Report feature abhi set nahi hua (SQL chalao).");
+      else toast(error.message || "Report fail.");
+    }
+  };
+  W.toggleBlock = async function(userId){
+    if(!currentUser) return openAuth();
+    if(!userId || userId === currentUser.id) return;
+    const blocked = state.hidden.has(userId);
+    try{
+      if(blocked){
+        const {error} = await db.from("blocks")
+          .delete()
+          .eq("blocker_id", currentUser.id)
+          .eq("blocked_id", userId);
+        if(error) throw error;
+        state.hidden.delete(userId);
+        toast("Unblock ho gaya.");
+      }else{
+        const {error} = await db.from("blocks").insert({
+          blocker_id: currentUser.id,
+          blocked_id: userId
+        });
+        if(error) throw error;
+        state.hidden.add(userId);
+        toast("Block ho gaya. Iski posts feed me nahi dikhengi.");
+      }
+      closeModal();
+      if(activePage === "home") W.loadFeed();
+      if(activePage === "profile") W.openProfile(currentProfileId || userId);
+    }catch(error){
+      console.error(error);
+      if(isMissing(error)) toast("Block feature abhi set nahi hua (SQL chalao).");
+      else toast(error.message || "Block fail.");
+    }
+  };
+
+  /* ---------- POST MENU + SHARE LINK ---------- */
+  W.copyPostLink = async function(postId){
+    const url = location.origin + location.pathname + "#post-" + postId;
+    try{
+      if(navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(url);
+        toast("Post link copy ho gaya.");
+        return;
+      }
+      const area = document.createElement("textarea");
+      area.value = url;
+      area.style.cssText = "position:fixed;top:-1000px;opacity:0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+      toast("Post link copy ho gaya.");
+    }catch(error){
+      toast("Copy nahi hua. Link: " + url);
+    }
+  };
+  W.openPostMenu = function(postId, userId){
+    const isOwner = !!(currentUser && currentUser.id === userId);
+    const blocked = state.hidden.has(userId);
+    const viewer = !currentUser;
+    showModal("Post options", `
+      <div class="stack">
+        <button class="btn soft" onclick="copyPostLink('${postId}')">🔗 Copy link</button>
+        <button class="btn soft" onclick="sharePost('${postId}')">↗ Share</button>
+        ${isOwner ? `<button class="btn outline" onclick="editCaption('${postId}')">Edit caption</button>` : ""}
+        ${isOwner ? `<button class="btn outline" onclick="deletePost('${postId}')">Delete post</button>` : ""}
+        ${viewer ? "" : `<button class="btn outline" onclick="reportPost('${postId}','${userId}')">⚑ Report post</button>`}
+        ${viewer ? "" : `<button class="btn outline" onclick="toggleBlock('${userId}')">${blocked ? "Unblock user" : "Block user"}</button>`}
+        <button class="btn outline" onclick="closeModal()">Close</button>
+      </div>
+    `);
+  };
+  async function openSharedPost(postId){
+    if(!postId) return;
+    try{
+      const {data, error} = await db
+        .from("photo_posts")
+        .select("id,user_id,storage_path,caption,created_at,media_type")
+        .eq("id", postId)
+        .maybeSingle();
+      if(error || !data) return toast("Post nahi mili.");
+      showModal("Post", `<div id="sharedPost"></div>`);
+      const card = await renderPost(data);
+      const holder = byId("sharedPost");
+      if(holder && card) holder.appendChild(card);
+    }catch(error){ warnOnce("deep-link", error); }
+  }
+  W.openSharedPost = openSharedPost;
+  function handleHash(){
+    const match = /^#post-([0-9a-fA-F-]{8,})$/.exec(location.hash || "");
+    if(match) openSharedPost(match[1]);
+  }
+  window.addEventListener("hashchange", handleHash);
+
+  /* ---------- HASHTAGS ---------- */
+  const TAG_RE = /#[\p{L}\p{N}_]{1,40}/gu;
+  function linkifyCaption(card){
+    const element = card.querySelector(".post-caption");
+    if(!element) return;
+    const text = element.textContent || "";
+    if(!/#[\p{L}\p{N}_]/u.test(text)) return;
+    const parts = text.split(/(#[\p{L}\p{N}_]{1,40})/u);
+    element.innerHTML = parts.map(part => /^#/.test(part)
+      ? `<a class="hashtag" href="javascript:void(0)" data-tag="${esc(part.slice(1))}">${esc(part)}</a>`
+      : esc(part)
+    ).join("");
+    element.querySelectorAll(".hashtag").forEach(link => {
+      link.addEventListener("click", event => {
+        event.stopPropagation();
+        W.openHashtag(link.dataset.tag);
+      });
+    });
+  }
+  W.openHashtag = function(tag){
+    go("explore");
+    const tabs = document.querySelectorAll("#explorePage .tab");
+    if(typeof switchExplore === "function") switchExplore("posts", tabs[1]);
+    const input = byId("searchInput");
+    if(input) input.value = "#" + tag;
+    if(typeof runExploreSearch === "function") runExploreSearch();
+  };
+  async function loadTrendingTags(){
+    const box = byId("trendingTags");
+    if(!box) return;
+    try{
+      const {data, error} = await db
+        .from("photo_posts")
+        .select("caption")
+        .order("created_at",{ascending:false})
+        .limit(200);
+      if(error) throw error;
+      const counts = new Map();
+      (data || []).forEach(row => {
+        const found = String(row.caption || "").match(TAG_RE) || [];
+        found.forEach(tag => {
+          const key = tag.toLowerCase();
+          counts.set(key, (counts.get(key) || 0) + 1);
+        });
+      });
+      const top = [...counts.entries()].sort((a,b) => b[1] - a[1]).slice(0, 10);
+      if(!top.length){ box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      box.innerHTML = `<h3 class="heading">Trending hashtags</h3>
+        <div class="tag-cloud">${top.map(([tag,count]) =>
+          `<button class="tag-pill" data-tag="${esc(tag.slice(1))}">${esc(tag)} <small>${count}</small></button>`
+        ).join("")}</div>`;
+      box.querySelectorAll(".tag-pill").forEach(pill => {
+        pill.addEventListener("click", () => W.openHashtag(pill.dataset.tag));
+      });
+    }catch(error){ warnOnce("trending", error); }
+  }
+  const baseGo = W.go;
+  W.go = function(page, userId){
+    const result = baseGo.apply(this, arguments);
+    if(page === "explore") loadTrendingTags();
+    return result;
+  };
+  const baseRenderPost = W.renderPost;
+  W.renderPost = async function(post){
+    const card = await baseRenderPost.apply(this, arguments);
+    try{
+      if(card){
+        linkifyCaption(card);
+        addReactionBar(card, post.id);
+      }
+    }catch(error){ warnOnce("decorate-post", error); }
+    return card;
+  };
+
+  /* ---------- CHAT MESSAGE REACTIONS ---------- */
+  const CHAT_EMOJI = ["❤️","😂","😮","😢","👍","🔥"];
+  const baseLoadMessages = W.loadMessages;
+  W.loadMessages = async function(){
+    const result = await baseLoadMessages.apply(this, arguments);
+    try{ await decorateChatReactions(); }catch(error){ warnOnce("chat-reactions", error); }
+    return result;
+  };
+  async function decorateChatReactions(){
+    if(!currentUser || !activeChat || off.has("message_reactions")) return;
+    const box = byId("mbMessages");
+    if(!box) return;
+    const bubbles = [...box.querySelectorAll(".mb-message")];
+    if(!bubbles.length) return;
+    const {data, error} = await db
+      .from("messages")
+      .select("id,created_at")
+      .eq("conversation_id", activeChat)
+      .order("created_at",{ascending:true})
+      .limit(100);
+    if(error){ warnOnce("message-ids", error); return; }
+    const rows = data || [];
+    if(rows.length !== bubbles.length) return;
+    const ids = rows.map(row => row.id);
+    let reactions = [];
+    try{
+      const result = await db
+        .from("message_reactions")
+        .select("*")
+        .in("message_id", ids)
+        .limit(1000);
+      if(result.error){ featureOff("message_reactions", result.error); warnOnce("message_reactions", result.error); return; }
+      reactions = result.data || [];
+    }catch(error){ warnOnce("message_reactions", error); return; }
+    const grouped = new Map();
+    reactions.forEach(row => {
+      const messageId = pick(row,["message_id","message"]);
+      if(!messageId) return;
+      if(!grouped.has(messageId)) grouped.set(messageId, []);
+      grouped.get(messageId).push(row);
+    });
+    bubbles.forEach((bubble, index) => {
+      const messageId = ids[index];
+      bubble.dataset.messageId = messageId;
+      renderChatReactionBar(bubble, messageId, grouped.get(messageId) || []);
+    });
+  }
+  function renderChatReactionBar(bubble, messageId, rows){
+    bubble.querySelectorAll(".mb-react-bar,.mb-react-pick").forEach(element => element.remove());
+    const counts = new Map();
+    const mine = new Set();
+    (rows || []).forEach(row => {
+      const emoji = pick(row, EMOJI_KEYS);
+      if(!emoji) return;
+      counts.set(emoji, (counts.get(emoji) || 0) + 1);
+      if(pick(row, ACTOR_KEYS) === currentUser.id) mine.add(emoji);
+    });
+    const bar = document.createElement("div");
+    bar.className = "mb-react-bar";
+    counts.forEach((count, emoji) => {
+      const chip = document.createElement("button");
+      chip.className = "mb-react-chip" + (mine.has(emoji) ? " on" : "");
+      chip.textContent = emoji + " " + count;
+      chip.onclick = event => {
+        event.stopPropagation();
+        toggleChatReaction(messageId, emoji, bubble);
+      };
+      bar.appendChild(chip);
+    });
+    const add = document.createElement("button");
+    add.className = "mb-react-add";
+    add.textContent = counts.size ? "＋" : "😊＋";
+    add.title = "React";
+    add.onclick = event => {
+      event.stopPropagation();
+      showChatEmojiPicker(bubble, messageId);
+    };
+    bar.appendChild(add);
+    bubble.appendChild(bar);
+  }
+  function showChatEmojiPicker(bubble, messageId){
+    bubble.querySelectorAll(".mb-react-pick").forEach(element => element.remove());
+    const picker = document.createElement("div");
+    picker.className = "mb-react-pick";
+    CHAT_EMOJI.forEach(emoji => {
+      const button = document.createElement("button");
+      button.textContent = emoji;
+      button.onclick = event => {
+        event.stopPropagation();
+        picker.remove();
+        toggleChatReaction(messageId, emoji, bubble);
+      };
+      picker.appendChild(button);
+    });
+    bubble.appendChild(picker);
+  }
+  async function toggleChatReaction(messageId, emoji, bubble){
+    if(!currentUser) return openAuth();
+    try{
+      const {data, error} = await db
+        .from("message_reactions")
+        .select("*")
+        .eq("message_id", messageId)
+        .limit(200);
+      if(error){
+        if(isMissing(error)) return toast("Chat reactions abhi set nahi hue (SQL chalao).");
+        throw error;
+      }
+      const existing = (data || []).find(row =>
+        pick(row, EMOJI_KEYS) === emoji && pick(row, ACTOR_KEYS) === currentUser.id
+      );
+      if(existing){
+        const {error:deleteError} = await db.from("message_reactions").delete().eq("id", existing.id);
+        if(deleteError) throw deleteError;
+      }else{
+        const {error:insertError} = await db.from("message_reactions").insert({
+          message_id: messageId,
+          user_id: currentUser.id,
+          emoji
+        });
+        if(insertError){
+          if(insertError.code !== "23505") throw insertError;
+          await db.from("message_reactions").delete()
+            .eq("message_id", messageId)
+            .eq("user_id", currentUser.id);
+          const {error:retryError} = await db.from("message_reactions").insert({
+            message_id: messageId,
+            user_id: currentUser.id,
+            emoji
+          });
+          if(retryError) throw retryError;
+        }
+      }
+      const fresh = await db.from("message_reactions").select("*").eq("message_id", messageId).limit(200);
+      renderChatReactionBar(bubble, messageId, fresh.data || []);
+    }catch(error){
+      console.error(error);
+      if(isMissing(error)) toast("Chat reactions abhi set nahi hue (SQL chalao).");
+      else toast(error.message || "Reaction fail.");
+    }
+  }
+
+  /* ---------- INSTALL AS APP (PWA) ---------- */
+  function setupManifest(){
+    try{
+      const icon = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">`+
+        `<rect width="512" height="512" rx="104" fill="#a94370"/>`+
+        `<text x="50%" y="60%" text-anchor="middle" font-size="230" font-family="Arial,sans-serif" fill="#fff8f6">MB</text></svg>`
+      );
+      const manifest = {
+        name: "MAHI BABY Social Studio",
+        short_name: "MAHI BABY",
+        description: "Share moments. Build connections. Keep memories.",
+        start_url: location.pathname,
+        scope: location.pathname,
+        display: "standalone",
+        background_color: "#fff8f6",
+        theme_color: "#a94370",
+        icons: [{ src: icon, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
+      };
+      const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+      let link = document.querySelector('link[rel="manifest"]');
+      if(!link){
+        link = document.createElement("link");
+        link.rel = "manifest";
+        document.head.appendChild(link);
+      }
+      link.href = blobUrl;
+      const metas = [
+        ["apple-mobile-web-app-capable","yes"],
+        ["apple-mobile-web-app-title","MAHI BABY"],
+        ["apple-mobile-web-app-status-bar-style","default"],
+        ["mobile-web-app-capable","yes"]
+      ];
+      metas.forEach(([name, content]) => {
+        let meta = document.querySelector(`meta[name="${name}"]`);
+        if(!meta){
+          meta = document.createElement("meta");
+          meta.name = name;
+          document.head.appendChild(meta);
+        }
+        meta.content = content;
+      });
+    }catch(error){ warnOnce("manifest", error); }
+  }
+  function setupInstallButton(){
+    const panel = document.querySelector(".sidebar .panel .btn.soft:last-of-type");
+    const host = document.querySelector(".sidebar .panel");
+    if(host && !byId("installBtn")){
+      const button = document.createElement("button");
+      button.id = "installBtn";
+      button.className = "btn soft hidden";
+      button.style.cssText = "width:100%;margin-top:8px";
+      button.textContent = "⬇ Install app";
+      host.appendChild(button);
+    }
+    const button = byId("installBtn");
+    if(!button) return;
+    const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+    if(!standalone) button.classList.remove("hidden");
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      state.installPrompt = event;
+      button.classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", () => {
+      state.installPrompt = null;
+      button.classList.add("hidden");
+      toast("App install ho gaya.");
+    });
+    button.addEventListener("click", async () => {
+      if(state.installPrompt){
+        state.installPrompt.prompt();
+        try{ await state.installPrompt.userChoice; }catch(e){}
+        state.installPrompt = null;
+        return;
+      }
+      showModal("Install app", `
+        <div class="stack">
+          <p class="muted small">Browser menu kholo aur <strong>Add to Home screen</strong> / <strong>Install app</strong> chuno.</p>
+          <p class="muted small">Chrome me: ⋮ menu → Install app. iPhone me: Share → Add to Home Screen.</p>
+          <button class="btn outline" onclick="closeModal()">OK</button>
+        </div>
+      `);
+    });
+  }
+
+  /* ---------- BOOT ---------- */
+  function paintStubNotice(){}
+  W.updateAINotice = function(){ /* AI Studio removed in v5 */ };
+  async function bootstrap(){
+    wireFeedTabs();
+    setupManifest();
+    setupInstallButton();
+    startNotifPolling();
+    handleHash();
+    await refreshNotifications();
+    await loadSocialGraph();
+    if(activePage === "explore") loadTrendingTags();
+  }
+  setTimeout(() => { bootstrap().catch(error => warnOnce("bootstrap", error)); }, 0);
+  if(typeof db !== "undefined" && db.auth && db.auth.onAuthStateChange){
+    db.auth.onAuthStateChange(() => {
+      setTimeout(async () => {
+        await refreshNotifications();
+        await loadSocialGraph();
+        if(activePage === "explore") loadTrendingTags();
+      }, 0);
+    });
+  }
 })();
 </script>
 </body>
