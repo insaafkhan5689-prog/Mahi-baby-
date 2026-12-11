@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff8f6">
 <title>MAHI BABY · Social Studio</title>
+<script>window.__mahiEntryUrl={hash:location.hash,search:location.search};</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -554,8 +555,8 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
     <h2 class="heading">Create a post</h2>
     <div id="postNotice" class="notice">Log in to upload photos and videos.</div>
     <div class="field">
-      <label>Choose photo or video</label>
-      <input id="postFile" type="file" accept="image/*,video/*">
+      <label>Choose photo or video (5 photos tak)</label>
+      <input id="postFile" type="file" accept="image/*,video/*" multiple onchange="mbPreviewPostFiles(this)">
       <div id="postPreview"></div>
     </div>
     <div class="field">
@@ -2824,6 +2825,11 @@ if (typeof db !== "undefined") {
 .mb-react-pick{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .mb-react-pick button{background:#00000014!important;padding:3px 7px!important;font-size:15px!important;border-radius:10px!important;box-shadow:none!important}
 #feedSentinel{text-align:center;padding:18px 0;width:100%}
+
+/* ===== forgot password ===== */
+.forgot-row{margin-top:12px;text-align:center}
+.link-btn{background:transparent;border:0;color:var(--primary);font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 4px}
+.link-btn:hover{opacity:.85}
 </style>
 <script>
 /* =========================================================
@@ -3960,6 +3966,1220 @@ if (typeof db !== "undefined") {
       }, 0);
     });
   }
+})();
+</script>
+<script>
+/* =========================================================
+   MAHI BABY — PART 5
+   Forgot password / reset link flow
+========================================================= */
+(function(){
+  "use strict";
+  const W = window;
+  const byId = id => document.getElementById(id);
+  const esc = value => (typeof escapeHTML === "function" ? escapeHTML(value) : String(value ?? ""));
+  const toast = message => { try{ notify(message); }catch(e){} };
+  const REDIRECT = location.origin + location.pathname;
+  let resetScreenOpen = false;
+
+  /* ---------- 1) LINK ON THE LOGIN FORM ---------- */
+  const baseAuthForm = W.authForm;
+  W.authForm = function(mode){
+    const result = baseAuthForm.apply(this, arguments);
+    try{
+      const area = byId("authFormArea");
+      if(area && mode === "login" && !area.querySelector("#forgotLink")){
+        const row = document.createElement("div");
+        row.className = "forgot-row";
+        row.innerHTML = `<button type="button" class="link-btn" id="forgotLink">Password bhool gaye?</button>`;
+        area.appendChild(row);
+        byId("forgotLink").addEventListener("click", W.openResetRequest);
+      }
+    }catch(e){}
+    return result;
+  };
+
+  /* ---------- 2) ASK FOR THE EMAIL ---------- */
+  W.openResetRequest = function(){
+    showModal("Password reset", `
+      <p class="muted small">Apna email daalo, hum reset link bhej denge.</p>
+      <div class="field">
+        <label>Email</label>
+        <input id="resetEmail" type="email" autocomplete="email" placeholder="Email address">
+      </div>
+      <button class="btn" style="width:100%" onclick="sendResetEmail()">Reset link bhejo</button>
+      <p class="muted small" style="margin-top:12px">Link 1 ghante tak chalta hai. Spam folder bhi dekh lena.</p>
+    `);
+  };
+
+  W.sendResetEmail = async function(){
+    const email = (byId("resetEmail")?.value || "").trim();
+    if(!email) return toast("Email daalo pehle.");
+    const button = byId("modalBody")?.querySelector(".btn");
+    if(button){ button.disabled = true; button.textContent = "Bhej rahe hain…"; }
+    try{
+      const {error} = await db.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT });
+      if(error) throw error;
+      showModal("Email bhej diya", `
+        <div class="stack">
+          <p><strong>${esc(email)}</strong> par reset link bhej diya.</p>
+          <p class="muted small">Inbox kholo, spam folder bhi dekh lo. Link 1 ghante tak valid hai. Link khulne par naya password set kar lena.</p>
+          <button class="btn" onclick="closeModal()">Theek hai</button>
+        </div>
+      `);
+    }catch(error){
+      console.error(error);
+      const message = String((error && error.message) || "");
+      let friendly = "Email nahi bhej paye. Thodi der baad dobara koshish karo.";
+      if(/rate limit|too many|security purposes|after \d+ seconds/i.test(message)){
+        friendly = "Bohot jaldi-jaldi koshish ho gayi. 1 minute ruk ke dobara try karo.";
+      }else if(/invalid/i.test(message) && /email|format/i.test(message)){
+        friendly = "Ye email sahi nahi lag raha. Dobara check karo.";
+      }
+      showModal("Reset link nahi gaya", `
+        <div class="stack">
+          <p>${esc(friendly)}</p>
+          <button class="btn soft" onclick="openResetRequest()">Dobara koshish karo</button>
+          <button class="btn outline" onclick="closeModal()">Band karo</button>
+        </div>
+      `);
+    }
+  };
+
+  /* ---------- 3) SET A NEW PASSWORD ---------- */
+  W.openNewPassword = function(){
+    if(resetScreenOpen) return;
+    resetScreenOpen = true;
+    showModal("Naya password banao", `
+      <div class="field">
+        <label>Naya password</label>
+        <input id="newPassword" type="password" autocomplete="new-password" placeholder="Kam se kam 6 characters">
+      </div>
+      <div class="field">
+        <label>Password dobara</label>
+        <input id="newPassword2" type="password" autocomplete="new-password" placeholder="Wahi password dobara">
+      </div>
+      <button class="btn" style="width:100%" onclick="saveNewPassword()">Password save karo</button>
+      <p class="muted small" style="margin-top:12px">Reset link 1 ghante tak chalta hai.</p>
+    `);
+  };
+
+  W.saveNewPassword = async function(){
+    const first = byId("newPassword")?.value || "";
+    const second = byId("newPassword2")?.value || "";
+    if(first.length < 6) return toast("Password kam se kam 6 characters ka rakho.");
+    if(first !== second) return toast("Dono password same nahi hain.");
+    const button = byId("modalBody")?.querySelector(".btn");
+    if(button){ button.disabled = true; button.textContent = "Save kar rahe hain…"; }
+    try{
+      const {error} = await db.auth.updateUser({ password: first });
+      if(error) throw error;
+      resetScreenOpen = false;
+      clearRecoveryUrl();
+      showModal("Password badal gaya", `
+        <div class="stack">
+          <p>Naya password save ho gaya. Ab isi se login karo.</p>
+          <button class="btn" onclick="closeModal()">Theek hai</button>
+        </div>
+      `);
+      if(typeof refreshAuth === "function") await refreshAuth();
+    }catch(error){
+      console.error(error);
+      const message = String((error && error.message) || "");
+      if(/expired|invalid|session|jwt/i.test(message)){
+        resetScreenOpen = false;
+        showModal("Link expire ho gaya", `
+          <div class="stack">
+            <p>Ye reset link purana ho gaya ya pehle use ho chuka hai.</p>
+            <button class="btn" onclick="openResetRequest()">Naya link bhejo</button>
+            <button class="btn outline" onclick="closeModal()">Band karo</button>
+          </div>
+        `);
+      }else{
+        toast(message || "Password save nahi hua.");
+        if(button){ button.disabled = false; button.textContent = "Password save karo"; }
+      }
+    }
+  };
+
+  /* ---------- 4) RECOVERY LINK LANDING ---------- */
+  function readUrlParams(){
+    const info = { type:null, error:null, errorCode:null };
+    /* Supabase client URL se token padh ke hash badal deta hai, isliye
+       page load par capture kiya hua URL bhi dekhte hain. */
+    const entry = W.__mahiEntryUrl || {};
+    const parts = [
+      entry.hash !== undefined ? entry.hash : location.hash,
+      entry.search !== undefined ? entry.search : location.search
+    ];
+    const raw = parts.map(part => String(part || "").replace(/^[#?]/, ""));
+    raw.forEach(part => {
+      if(!part) return;
+      let params;
+      try{ params = new URLSearchParams(part); }catch(e){ return; }
+      const type = params.get("type");
+      if(type) info.type = type;
+      const error = params.get("error_description") || params.get("error");
+      if(error) info.error = error.replace(/\+/g, " ");
+      const code = params.get("error_code");
+      if(code) info.errorCode = code;
+    });
+    return info;
+  }
+  function clearRecoveryUrl(){
+    try{
+      const clean = location.pathname + location.search.replace(/[?&](code|error|error_code|error_description)=[^&]*/g, "");
+      history.replaceState(null, "", clean.replace(/\?$/, ""));
+    }catch(e){}
+  }
+  function handleRecoveryLanding(){
+    const info = readUrlParams();
+    if(info.error){
+      const expired = /expir|invalid|used/i.test(info.error) || info.errorCode === "otp_expired";
+      showModal(expired ? "Link expire ho gaya" : "Link kaam nahi kiya", `
+        <div class="stack">
+          <p>${expired
+            ? "Ye reset link purana ho gaya ya pehle use ho chuka hai."
+            : "Ye link theek nahi hai."}</p>
+          <button class="btn" onclick="openResetRequest()">Naya link bhejo</button>
+          <button class="btn outline" onclick="closeModal()">Band karo</button>
+        </div>
+      `);
+      clearRecoveryUrl();
+      return true;
+    }
+    if(info.type === "recovery"){
+      W.openNewPassword();
+      /* URL me token pada hai; client use padh lega, phir hata denge. */
+      setTimeout(clearRecoveryUrl, 6000);
+      return true;
+    }
+    return false;
+  }
+
+  /* supabase-js apne aap recovery token se session bana deta hai. */
+  try{
+    if(db && db.auth && db.auth.onAuthStateChange){
+      db.auth.onAuthStateChange(event => {
+        if(event === "PASSWORD_RECOVERY") setTimeout(() => W.openNewPassword(), 0);
+      });
+    }
+  }catch(error){ console.warn("[mahi] recovery listener:", error && error.message); }
+
+  setTimeout(() => {
+    try{ handleRecoveryLanding(); }catch(error){ console.warn("[mahi] recovery landing:", error && error.message); }
+  }, 0);
+})();
+</script>
+<style>
+/* ===== batch 2: mentions · comment replies · folders · carousel ===== */
+.mention{color:var(--primary);font-weight:700;text-decoration:none}
+.mention:hover{text-decoration:underline}
+.comment-item.reply{margin-left:30px;padding-left:9px;border-left:2px solid var(--line)}
+.reply-label{font-size:11px;color:var(--muted);margin:3px 0 1px}
+.comment-text{margin-top:2px;overflow-wrap:anywhere}
+.comment-tools{display:flex;align-items:center;gap:14px;margin-top:5px}
+.comment-tools button{border:0;background:none;color:var(--muted);font-size:11.5px;font-weight:700;padding:2px 0;cursor:pointer}
+.comment-tools button.on{color:#e0245e}
+.comment-tools button span{margin-left:3px}
+.reply-chip{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);color:var(--primary);border-radius:11px;padding:8px 11px;font-size:12px;margin-top:10px}
+.reply-chip button{border:0;background:transparent;color:var(--primary);font-size:17px;line-height:1;padding:0 4px;cursor:pointer}
+.save-folders{display:flex;flex-wrap:wrap;gap:8px}
+.folder-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.folder-chip small{color:var(--muted);font-weight:600}
+.folder-chip.on{background:var(--surface2);border-color:var(--primary);color:var(--primary)}
+.folder-new{display:flex;gap:8px}
+.folder-new input{min-width:0}
+.saved-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:18px}
+.folder-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:13px;cursor:pointer;color:inherit;font-size:13px;transition:border-color .15s,box-shadow .2s}
+.folder-card .folder-cover{font-size:22px;line-height:1.2}
+.folder-card small{color:var(--muted);font-size:11px}
+.folder-card:hover{border-color:var(--primary2);box-shadow:var(--shadow)}
+.saved-back{grid-column:1/-1;display:flex;justify-content:flex-start;margin-bottom:4px}
+.post-preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:10px}
+.post-preview-thumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--surface2)}
+.mb-carousel{position:relative;overflow:hidden;background:#f6eff1;line-height:0}
+.mb-track{display:flex;transition:transform .3s ease;will-change:transform}
+.mb-slide{min-width:100%;display:flex;align-items:center;justify-content:center;background:#f6eff1}
+.mb-slide img{width:100%;max-height:650px;object-fit:contain;display:block;cursor:zoom-in}
+.mb-dots{position:absolute;bottom:9px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.mb-dot{width:7px;height:7px;border-radius:50%;background:#ffffff8c;box-shadow:0 0 4px #0005;transition:transform .15s,background .15s}
+.mb-dot.on{background:#fff;transform:scale(1.15)}
+.mb-counter{position:absolute;top:10px;right:10px;background:#00000080;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;line-height:1.6}
+.mb-nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:#ffffffd9;color:#4a2334;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px #0003;padding:0 0 3px}
+.mb-nav.prev{left:8px}
+.mb-nav.next{right:8px}
+body.dark .mb-carousel,body.dark .mb-slide{background:#120b10}
+</style>
+<script>
+/* =========================================================
+   MAHI BABY — PART 6 (batch 2)
+   Comment replies + comment likes · @mentions ·
+   Saved collections (folders) · Multi-photo posts
+   Har naya feature agar table/column na mile to chup-chaap
+   band ho jata hai — site kabhi nahi tootti.
+========================================================= */
+(function(){
+  "use strict";
+  const W = window;
+  const byId = id => document.getElementById(id);
+  const esc = value => (typeof escapeHTML === "function" ? escapeHTML(value) : String(value == null ? "" : value));
+  const toast = message => { try{ notify(message); }catch(e){} };
+  const errText = error => String((error && (error.message || error.hint)) || error || "");
+  const isMissing = error => {
+    if(!error) return false;
+    const code = String(error.code || "");
+    if(/42703|42P01|PGRST20[45]/.test(code)) return true;
+    return /schema cache|does not exist|Could not find the table|permission denied for table/i.test(errText(error));
+  };
+  const warned = new Set();
+  function warnOnce(key, error){
+    if(warned.has(key)) return;
+    warned.add(key);
+    console.warn("[mahi b2] " + key + ":", errText(error) || error);
+  }
+
+  /* Capability map: null = pata nahi, true = hai, false = nahi hai */
+  const caps = { replies:null, commentLikes:null, collections:null, multi:null };
+  const pathCache = new Map();
+
+  async function probe(){
+    const checks = [
+      ["replies", () => db.from("photo_comments").select("parent_id").limit(1)],
+      ["commentLikes", () => db.from("comment_likes").select("id").limit(1)],
+      ["collections", () => db.from("saved_collections").select("id").limit(1)],
+      ["multi", () => db.from("photo_posts").select("media_paths").limit(1)]
+    ];
+    await Promise.all(checks.map(async ([key, run]) => {
+      try{
+        const {error} = await run();
+        if(error){ if(isMissing(error)) caps[key] = false; }
+        else caps[key] = true;
+      }catch(error){
+        if(isMissing(error)) caps[key] = false;
+      }
+    }));
+  }
+  async function probeCollections(){
+    try{
+      const {error} = await db.from("saved_collections").select("id").limit(1);
+      if(!error){ caps.collections = true; return caps.collections; }
+      if(isMissing(error)){ caps.collections = false; return caps.collections; }
+    }catch(error){
+      if(isMissing(error)) caps.collections = false;
+    }
+    return caps.collections;
+  }
+
+  /* ==================== 1. @MENTIONS ==================== */
+  const MENTION_RE = /@([A-Za-z0-9_.]{3,30})/g;
+  const nameCache = new Map();
+
+  function mentionAnchors(root){
+    if(!root || !root.childNodes || !root.childNodes.length) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while(walker.nextNode()){
+      const node = walker.currentNode;
+      const text = node.nodeValue || "";
+      if(text.indexOf("@") < 0) continue;
+      if(node.parentElement && node.parentElement.closest("a")) continue;
+      MENTION_RE.lastIndex = 0;
+      if(!MENTION_RE.test(text)) continue;
+      nodes.push(node);
+    }
+    nodes.forEach(node => {
+      const text = node.nodeValue || "";
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      let match;
+      MENTION_RE.lastIndex = 0;
+      while((match = MENTION_RE.exec(text)) !== null){
+        if(match.index > last){
+          frag.appendChild(document.createTextNode(text.slice(last, match.index)));
+        }
+        const link = document.createElement("a");
+        link.className = "mention";
+        link.href = "javascript:void(0)";
+        link.dataset.mention = match[1];
+        link.textContent = "@" + match[1];
+        frag.appendChild(link);
+        last = match.index + match[0].length;
+      }
+      if(last < text.length){
+        frag.appendChild(document.createTextNode(text.slice(last)));
+      }
+      if(node.parentNode) node.parentNode.replaceChild(frag, node);
+    });
+  }
+
+  async function openMention(username){
+    const key = String(username || "").toLowerCase();
+    if(!key) return;
+    if(nameCache.has(key)){
+      const known = nameCache.get(key);
+      if(known) return openUserProfile(known);
+    }
+    try{
+      const {data, error} = await db
+        .from("profiles")
+        .select("user_id,username")
+        .ilike("username", key)
+        .limit(1);
+      if(error) throw error;
+      const row = (data || [])[0];
+      if(!row || !row.user_id){
+        toast("@" + username + " naam ka koi user nahi mila.");
+        return;
+      }
+      nameCache.set(key, row.user_id);
+      openUserProfile(row.user_id);
+    }catch(error){
+      warnOnce("mention-lookup", error);
+      toast("Profile abhi nahi khul payi.");
+    }
+  }
+
+  document.addEventListener("click", event => {
+    const target = event.target;
+    if(!target || !target.closest) return;
+    const link = target.closest("a.mention");
+    if(!link) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openMention(link.dataset.mention);
+  }, true);
+
+  /* ==================== 2. COMMENTS ==================== */
+  let commentPostId = null;
+  let replyTarget = null;
+
+  async function fetchComments(postId){
+    const base = "id,user_id,content,created_at";
+    const wantReplies = caps.replies !== false;
+    let result = await db
+      .from("photo_comments")
+      .select(wantReplies ? base + ",parent_id" : base)
+      .eq("post_id", postId)
+      .order("created_at",{ascending:true})
+      .limit(200);
+    if(result.error && wantReplies && isMissing(result.error)){
+      caps.replies = false;
+      result = await db
+        .from("photo_comments")
+        .select(base)
+        .eq("post_id", postId)
+        .order("created_at",{ascending:true})
+        .limit(200);
+    }
+    return { rows: result.data || [], error: result.error };
+  }
+
+  async function fetchCommentLikes(ids){
+    if(caps.commentLikes === false || !ids || !ids.length) return [];
+    try{
+      const {data, error} = await db
+        .from("comment_likes")
+        .select("comment_id,user_id")
+        .in("comment_id", ids)
+        .limit(2000);
+      if(error){
+        if(isMissing(error)) caps.commentLikes = false;
+        warnOnce("comment-likes", error);
+        return [];
+      }
+      return data || [];
+    }catch(error){
+      warnOnce("comment-likes", error);
+      return [];
+    }
+  }
+
+  async function commentNode(row, likes, replyToName){
+    const profile = await getProfile(row.user_id);
+    const mine = !!(currentUser && (likes || []).some(like => like.comment_id === row.id && like.user_id === currentUser.id));
+    const count = (likes || []).filter(like => like.comment_id === row.id).length;
+    const item = document.createElement("div");
+    item.className = "comment-item" + (replyToName ? " reply" : "");
+    item.innerHTML = `
+      <img class="avatar small user-link" src="${esc(profile.avatar_url || avatarFallback(profile.display_name))}" data-open="${esc(row.user_id)}" alt="">
+      <div class="body">
+        <strong data-open="${esc(row.user_id)}">${esc(profile.display_name || "User")}</strong>
+        <span class="muted small"> @${esc(profile.username || "member")} · ${esc(timeAgo(row.created_at))}</span>
+        ${replyToName ? `<div class="reply-label">↳ reply to <strong>@${esc(replyToName)}</strong></div>` : ""}
+        <div class="comment-text">${esc(row.content || "")}</div>
+        <div class="comment-tools">
+          <button type="button" class="comment-reply" data-reply="${esc(row.id)}" data-name="${esc(profile.username || "member")}">Reply</button>
+          ${caps.commentLikes === false ? "" : `<button type="button" class="comment-like${mine ? " on" : ""}" data-like="${esc(row.id)}">${mine ? "♥" : "♡"}<span>${count || ""}</span></button>`}
+        </div>
+      </div>
+    `;
+    mentionAnchors(item.querySelector(".comment-text"));
+    return item;
+  }
+
+  async function paintComments(){
+    const list = byId("commentList");
+    if(!list || !commentPostId) return;
+    if(!list.dataset.wired){
+      list.dataset.wired = "1";
+      list.addEventListener("click", event => {
+        const target = event.target;
+        if(!target || !target.closest) return;
+        const opener = target.closest("[data-open]");
+        if(opener){ openUserProfile(opener.dataset.open); return; }
+        const replyBtn = target.closest("[data-reply]");
+        if(replyBtn){ startReply(replyBtn.dataset.reply, replyBtn.dataset.name); return; }
+        const likeBtn = target.closest("[data-like]");
+        if(likeBtn){ W.toggleCommentLike(likeBtn.dataset.like, likeBtn); }
+      });
+    }
+    const {rows, error} = await fetchComments(commentPostId);
+    if(error){
+      list.innerHTML = `<div class="empty">${esc(error.message || "Comments load nahi hui.")}</div>`;
+      return;
+    }
+    if(!rows.length){
+      list.innerHTML = `<div class="empty">No comments yet.</div>`;
+      return;
+    }
+    const likes = await fetchCommentLikes(rows.map(row => row.id));
+    const known = new Map();
+    rows.forEach(row => known.set(row.id, row));
+    const tops = [];
+    const repliesOf = new Map();
+    rows.forEach(row => {
+      const parentId = row.parent_id || null;
+      if(parentId && known.has(parentId)){
+        if(!repliesOf.has(parentId)) repliesOf.set(parentId, []);
+        repliesOf.get(parentId).push(row);
+      }else{
+        tops.push(row);
+      }
+    });
+    list.innerHTML = "";
+    for(const top of tops){
+      const topProfile = await getProfile(top.user_id);
+      list.appendChild(await commentNode(top, likes, null));
+      for(const reply of (repliesOf.get(top.id) || [])){
+        list.appendChild(await commentNode(reply, likes, topProfile.username || "member"));
+      }
+    }
+  }
+
+  function startReply(commentId, username){
+    replyTarget = { id: commentId, username: username || "member" };
+    const chip = byId("replyChip");
+    if(chip){
+      chip.classList.remove("hidden");
+      chip.innerHTML = `<span>Replying to <strong>@${esc(replyTarget.username)}</strong></span>`+
+        `<button type="button" data-cancel-reply="1" aria-label="Cancel reply">×</button>`;
+      const cancel = chip.querySelector("[data-cancel-reply]");
+      if(cancel) cancel.onclick = clearReply;
+    }
+    const box = byId("commentText");
+    if(box) box.focus();
+  }
+  function clearReply(){
+    replyTarget = null;
+    const chip = byId("replyChip");
+    if(chip){ chip.classList.add("hidden"); chip.innerHTML = ""; }
+  }
+
+  W.openComments = async function(postId){
+    commentPostId = postId;
+    replyTarget = null;
+    showModal("Comments", `
+      <div id="commentList" class="stack">
+        <div class="empty">Loading comments…</div>
+      </div>
+      <div id="replyChip" class="reply-chip hidden"></div>
+      <div class="field">
+        <textarea id="commentText" placeholder="Write a comment…  (@naam se mention)" maxlength="1000"></textarea>
+      </div>
+      <button class="btn" onclick="addComment()">Send comment</button>
+    `);
+    const box = byId("commentText");
+    if(box){
+      box.addEventListener("keydown", event => {
+        if(event.key === "Enter" && !event.shiftKey){
+          event.preventDefault();
+          W.addComment();
+        }
+      });
+    }
+    await paintComments();
+  };
+
+  W.addComment = async function(){
+    if(!currentUser) return openAuth();
+    const box = byId("commentText");
+    const content = (box && box.value || "").trim();
+    if(!content) return toast("Write a comment first.");
+    if(!commentPostId) return;
+    const parentId = (replyTarget && caps.replies !== false) ? replyTarget.id : null;
+    try{
+      const payload = { post_id: commentPostId, user_id: currentUser.id, content };
+      if(parentId) payload.parent_id = parentId;
+      let {error} = await db.from("photo_comments").insert(payload);
+      if(error && parentId && isMissing(error)){
+        caps.replies = false;
+        delete payload.parent_id;
+        const retry = await db.from("photo_comments").insert(payload);
+        error = retry.error;
+      }
+      if(error) throw error;
+      if(box) box.value = "";
+      clearReply();
+      await paintComments();
+      toast("Comment added.");
+    }catch(error){
+      warnOnce("add-comment", error);
+      toast(isMissing(error) ? "Comment save nahi hua (SQL chalao)." : (error.message || "Comment save nahi hua."));
+    }
+  };
+
+  W.toggleCommentLike = async function(commentId, button){
+    if(!currentUser) return openAuth();
+    if(caps.commentLikes === false) return;
+    if(button) button.disabled = true;
+    try{
+      const {data: existing, error: findError} = await db
+        .from("comment_likes")
+        .select("id")
+        .eq("comment_id", commentId)
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+      if(findError) throw findError;
+      if(existing){
+        const {error} = await db.from("comment_likes").delete().eq("id", existing.id);
+        if(error) throw error;
+      }else{
+        const {error} = await db.from("comment_likes").insert({
+          comment_id: commentId,
+          user_id: currentUser.id
+        });
+        if(error && error.code !== "23505") throw error;
+      }
+      await paintComments();
+    }catch(error){
+      warnOnce("toggle-comment-like", error);
+      if(isMissing(error)){
+        caps.commentLikes = false;
+        await paintComments();
+        return;
+      }
+      toast(error.message || "Like fail.");
+      if(button) button.disabled = false;
+    }
+  };
+
+  /* ==================== 3. SAVED COLLECTIONS ==================== */
+  const baseToggleSave = W.toggleSave;
+
+  async function ensurePlainSave(postId){
+    const {data} = await db
+      .from("photo_saves")
+      .select("id")
+      .eq("post_id", postId)
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    if(data) return;
+    const {error} = await db.from("photo_saves").insert({ post_id: postId, user_id: currentUser.id });
+    if(error && error.code !== "23505") warnOnce("plain-save", error);
+  }
+
+  async function collectionCounts(userId){
+    const counts = new Map();
+    const {data, error} = await db
+      .from("collection_items")
+      .select("collection_id")
+      .eq("user_id", userId)
+      .limit(2000);
+    if(error){ warnOnce("collection-counts", error); return counts; }
+    (data || []).forEach(row => {
+      counts.set(row.collection_id, (counts.get(row.collection_id) || 0) + 1);
+    });
+    return counts;
+  }
+
+  async function paintSaveSheet(postId, button){
+    const host = byId("saveSheet");
+    if(!host || !currentUser) return;
+    const [savedRes, foldersRes] = await Promise.all([
+      db.from("photo_saves").select("id").eq("post_id", postId).eq("user_id", currentUser.id).maybeSingle(),
+      db.from("saved_collections").select("id,name,created_at").eq("user_id", currentUser.id).order("created_at",{ascending:true}).limit(60)
+    ]);
+    if(foldersRes.error && isMissing(foldersRes.error)) caps.collections = false;
+    if(foldersRes.error) warnOnce("save-folders", foldersRes.error);
+    const savedRow = savedRes.data || null;
+    const folders = foldersRes.error ? [] : (foldersRes.data || []);
+    const memberOf = new Set();
+    if(folders.length){
+      const {data, error} = await db
+        .from("collection_items")
+        .select("collection_id")
+        .eq("post_id", postId)
+        .eq("user_id", currentUser.id)
+        .limit(60);
+      if(error) warnOnce("save-items", error);
+      else (data || []).forEach(row => memberOf.add(row.collection_id));
+    }
+    const counts = folders.length ? await collectionCounts(currentUser.id) : new Map();
+    host.innerHTML = `
+      <div class="stack">
+        <button class="btn ${savedRow ? "soft" : ""}" id="saveToggleBtn">${savedRow ? "★ Saved — hata do" : "☆ Save post"}</button>
+        ${folders.length
+          ? `<div class="save-folders">${folders.map(folder => `
+              <button type="button" class="folder-chip${memberOf.has(folder.id) ? " on" : ""}" data-folder="${esc(folder.id)}">
+                <span>📁 ${esc(folder.name)}</span><small>${counts.get(folder.id) || 0}</small>
+              </button>`).join("")}</div>`
+          : `<p class="muted small">Abhi koi folder nahi hai. Neeche naya folder banao.</p>`}
+        <div class="folder-new">
+          <input id="newFolderName" maxlength="40" placeholder="Naya folder ka naam">
+          <button type="button" class="btn small" id="newFolderBtn">＋ Add</button>
+        </div>
+        <button class="btn outline" onclick="closeModal()">Close</button>
+      </div>
+    `;
+    const toggle = byId("saveToggleBtn");
+    if(toggle){
+      toggle.onclick = async () => {
+        try{
+          if(savedRow){
+            const {error} = await db.from("photo_saves").delete().eq("id", savedRow.id);
+            if(error) throw error;
+            if(button) button.textContent = "☆ Save";
+          }else{
+            const {error} = await db.from("photo_saves").insert({ post_id: postId, user_id: currentUser.id });
+            if(error && error.code !== "23505") throw error;
+            if(button) button.textContent = "★ Saved";
+          }
+          await paintSaveSheet(postId, button);
+        }catch(error){
+          warnOnce("save-toggle", error);
+          toast(error.message || "Save fail.");
+        }
+      };
+    }
+    host.querySelectorAll("[data-folder]").forEach(chip => {
+      chip.onclick = async () => {
+        const folderId = chip.dataset.folder;
+        try{
+          if(memberOf.has(folderId)){
+            const {error} = await db.from("collection_items").delete()
+              .eq("collection_id", folderId)
+              .eq("post_id", postId)
+              .eq("user_id", currentUser.id);
+            if(error) throw error;
+          }else{
+            const {error} = await db.from("collection_items").insert({
+              collection_id: folderId,
+              post_id: postId,
+              user_id: currentUser.id
+            });
+            if(error && error.code !== "23505") throw error;
+            await ensurePlainSave(postId);
+            if(button) button.textContent = "★ Saved";
+          }
+          await paintSaveSheet(postId, button);
+        }catch(error){
+          warnOnce("collection-toggle", error);
+          toast(error.message || "Folder update nahi hua.");
+        }
+      };
+    });
+    const addFolder = byId("newFolderBtn");
+    if(addFolder){
+      addFolder.onclick = async () => {
+        const input = byId("newFolderName");
+        const name = (input && input.value || "").trim();
+        if(!name) return toast("Folder ka naam likho.");
+        try{
+          const {data, error} = await db
+            .from("saved_collections")
+            .insert({ user_id: currentUser.id, name })
+            .select("id")
+            .maybeSingle();
+          if(error) throw error;
+          if(data && data.id){
+            const {error: itemError} = await db.from("collection_items").insert({
+              collection_id: data.id,
+              post_id: postId,
+              user_id: currentUser.id
+            });
+            if(itemError && itemError.code !== "23505") warnOnce("new-folder-item", itemError);
+            await ensurePlainSave(postId);
+            if(button) button.textContent = "★ Saved";
+          }
+          await paintSaveSheet(postId, button);
+        }catch(error){
+          warnOnce("new-folder", error);
+          toast(/duplicate|unique/i.test(errText(error)) ? "Is naam ka folder pehle se hai." : "Folder nahi bana.");
+        }
+      };
+    }
+  }
+
+  async function openSaveSheet(postId, button){
+    if(caps.collections === null) await probeCollections();
+    if(caps.collections === false) return baseToggleSave.call(W, postId, button);
+    showModal("Save post", `<div id="saveSheet"><div class="empty">Loading…</div></div>`);
+    await paintSaveSheet(postId, button);
+  }
+
+  W.toggleSave = function(postId, button){
+    if(!currentUser) return openAuth();
+    if(caps.collections === false) return baseToggleSave.call(this, postId, button);
+    return openSaveSheet(postId, button);
+  };
+
+  async function thumb(post){
+    const url = await signed(post.storage_path);
+    const type = mediaType(post.storage_path, post.media_type);
+    const el = document.createElement(type === "video" ? "video" : "img");
+    el.src = url;
+    if(type === "video"){
+      el.muted = true;
+      el.playsInline = true;
+      el.controls = true;
+    }else{
+      el.loading = "lazy";
+      el.alt = "Saved post";
+    }
+    el.onclick = () => { if(typeof W.openSharedPost === "function") W.openSharedPost(post.id); };
+    return el;
+  }
+
+  async function postsByIds(ids){
+    if(!ids.length) return [];
+    const {data, error} = await db
+      .from("photo_posts")
+      .select("id,user_id,storage_path,caption,created_at,media_type")
+      .in("id", ids)
+      .limit(300);
+    if(error){ warnOnce("saved-posts", error); return []; }
+    return data || [];
+  }
+
+  function savedBackRow(label, onBack){
+    const row = document.createElement("div");
+    row.className = "saved-back";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn outline small";
+    btn.textContent = "← " + label;
+    btn.onclick = onBack;
+    row.appendChild(btn);
+    return row;
+  }
+
+  async function renderFlatSaved(userId, grid, withBack){
+    grid.className = "profile-grid";
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading saved posts…</div>`;
+    const {data: saves, error} = await db
+      .from("photo_saves")
+      .select("post_id")
+      .eq("user_id", userId)
+      .limit(500);
+    if(error){
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Saved posts load nahi hui.</div>`;
+      return;
+    }
+    const ids = (saves || []).map(row => row.post_id).filter(Boolean);
+    if(!ids.length){
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing saved yet.</div>`;
+      return;
+    }
+    const posts = await postsByIds(ids);
+    grid.innerHTML = "";
+    if(withBack) grid.appendChild(savedBackRow("Folders", () => renderSavedTab(userId, null)));
+    for(const post of posts) grid.appendChild(await thumb(post));
+  }
+
+  async function renderFolderPosts(userId, folderId, grid){
+    grid.className = "profile-grid";
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading folder…</div>`;
+    const {data: items, error} = await db
+      .from("collection_items")
+      .select("post_id,created_at")
+      .eq("collection_id", folderId)
+      .eq("user_id", userId)
+      .order("created_at",{ascending:false})
+      .limit(300);
+    if(error){
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Folder load nahi hua.</div>`;
+      return;
+    }
+    const ids = (items || []).map(row => row.post_id).filter(Boolean);
+    const posts = await postsByIds(ids);
+    grid.innerHTML = "";
+    grid.appendChild(savedBackRow("Folders", () => renderSavedTab(userId, null)));
+    if(!posts.length){
+      grid.insertAdjacentHTML("beforeend", `<div class="empty" style="grid-column:1/-1">Is folder me abhi koi post nahi.</div>`);
+      return;
+    }
+    for(const post of posts) grid.appendChild(await thumb(post));
+  }
+
+  async function promptNewFolder(userId, grid){
+    showModal("New folder", `
+      <div class="field">
+        <label>Folder ka naam</label>
+        <input id="pfFolderName" maxlength="40" placeholder="Jaise: Favourites, Trips">
+      </div>
+      <button class="btn" id="pfFolderSave" style="width:100%">Folder banao</button>
+    `);
+    const save = byId("pfFolderSave");
+    if(!save) return;
+    save.onclick = async () => {
+      const input = byId("pfFolderName");
+      const name = (input && input.value || "").trim();
+      if(!name) return toast("Folder ka naam likho.");
+      try{
+        const {error} = await db.from("saved_collections").insert({ user_id: userId, name });
+        if(error) throw error;
+        closeModal();
+        await renderSavedTab(userId, null);
+      }catch(error){
+        warnOnce("profile-new-folder", error);
+        toast(/duplicate|unique/i.test(errText(error)) ? "Is naam ka folder pehle se hai." : "Folder nahi bana.");
+      }
+    };
+  }
+
+  async function renderSavedTab(userId, folderId){
+    const grid = byId("profileGrid");
+    if(!grid) return;
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading saved posts…</div>`;
+    if(caps.collections === null) await probeCollections();
+    if(caps.collections === false) return renderFlatSaved(userId, grid, false);
+    if(folderId) return renderFolderPosts(userId, folderId, grid);
+    const {data: folders, error} = await db
+      .from("saved_collections")
+      .select("id,name,created_at")
+      .eq("user_id", userId)
+      .order("created_at",{ascending:true})
+      .limit(60);
+    if(error){
+      if(isMissing(error)) caps.collections = false;
+      warnOnce("saved-folders", error);
+      return renderFlatSaved(userId, grid, false);
+    }
+    const {data: saves} = await db
+      .from("photo_saves")
+      .select("post_id")
+      .eq("user_id", userId)
+      .limit(500);
+    const savedCount = (saves || []).filter(row => row.post_id).length;
+    const counts = await collectionCounts(userId);
+    grid.className = "saved-folders";
+    grid.innerHTML = `
+      <button type="button" class="folder-card" data-all="1">
+        <span class="folder-cover">🗂</span>
+        <strong>All saved</strong>
+        <small>${savedCount} post${savedCount === 1 ? "" : "s"}</small>
+      </button>
+      ${(folders || []).map(folder => {
+        const count = counts.get(folder.id) || 0;
+        return `<button type="button" class="folder-card" data-folder="${esc(folder.id)}">
+          <span class="folder-cover">📁</span>
+          <strong>${esc(folder.name)}</strong>
+          <small>${count} post${count === 1 ? "" : "s"}</small>
+        </button>`;
+      }).join("")}
+      <button type="button" class="folder-card new" id="pfNewFolder">
+        <span class="folder-cover">＋</span>
+        <strong>New folder</strong>
+        <small>Naam do</small>
+      </button>
+    `;
+    const allCard = grid.querySelector('[data-all]');
+    if(allCard) allCard.onclick = () => renderFlatSaved(userId, grid, true);
+    grid.querySelectorAll('[data-folder]').forEach(card => {
+      card.onclick = () => renderFolderPosts(userId, card.dataset.folder, grid);
+    });
+    const newCard = byId("pfNewFolder");
+    if(newCard) newCard.onclick = () => promptNewFolder(userId, grid);
+  }
+
+  async function wireSavedTab(userId){
+    const tab = byId("pfSavedTab");
+    if(!tab) return;
+    tab.onclick = async () => {
+      const postsTab = byId("pfPostsTab");
+      if(postsTab) postsTab.classList.remove("active");
+      tab.classList.add("active");
+      try{ await renderSavedTab(userId, null); }
+      catch(error){ warnOnce("saved-tab-render", error); }
+    };
+  }
+
+  const baseOpenProfile = W.openProfile;
+  W.openProfile = async function(userId){
+    const result = await baseOpenProfile.apply(this, arguments);
+    try{
+      if(userId && currentUser && userId === currentUser.id) await wireSavedTab(userId);
+    }catch(error){ warnOnce("saved-tab", error); }
+    return result;
+  };
+
+  /* ==================== 4. MULTI-PHOTO POSTS ==================== */
+  async function mediaPathsFor(post){
+    if(!post || !post.id) return [];
+    if(Array.isArray(post.media_paths)){
+      return post.media_paths.filter(Boolean);
+    }
+    if(caps.multi === false) return [];
+    if(pathCache.has(post.id)) return pathCache.get(post.id);
+    try{
+      const {data, error} = await db
+        .from("photo_posts")
+        .select("media_paths")
+        .eq("id", post.id)
+        .maybeSingle();
+      if(error){
+        if(isMissing(error)) caps.multi = false;
+        pathCache.set(post.id, []);
+        return [];
+      }
+      const paths = (data && Array.isArray(data.media_paths)) ? data.media_paths.filter(Boolean) : [];
+      pathCache.set(post.id, paths);
+      return paths;
+    }catch(error){
+      if(isMissing(error)) caps.multi = false;
+      pathCache.set(post.id, []);
+      return [];
+    }
+  }
+
+  async function buildCarousel(card, paths, post){
+    const wrap = card.querySelector(".post-media-wrap");
+    if(!wrap || wrap.dataset.carousel === "1") return;
+    const urls = [];
+    for(const path of paths){
+      const url = await signed(path);
+      if(url) urls.push(url);
+    }
+    if(urls.length < 2) return;
+    wrap.dataset.carousel = "1";
+    wrap.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "mb-carousel";
+    const track = document.createElement("div");
+    track.className = "mb-track";
+    urls.forEach((url, index) => {
+      const slide = document.createElement("div");
+      slide.className = "mb-slide";
+      const img = document.createElement("img");
+      img.src = url;
+      img.loading = index === 0 ? "eager" : "lazy";
+      img.alt = "Photo " + (index + 1);
+      img.onclick = () => openViewer(url);
+      slide.appendChild(img);
+      track.appendChild(slide);
+    });
+    box.appendChild(track);
+    const counter = document.createElement("span");
+    counter.className = "mb-counter";
+    counter.textContent = "1/" + urls.length;
+    box.appendChild(counter);
+    const dots = document.createElement("div");
+    dots.className = "mb-dots";
+    urls.forEach(() => {
+      const dot = document.createElement("span");
+      dot.className = "mb-dot";
+      dots.appendChild(dot);
+    });
+    box.appendChild(dots);
+    const prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "mb-nav prev";
+    prev.textContent = "‹";
+    prev.setAttribute("aria-label", "Previous photo");
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "mb-nav next";
+    next.textContent = "›";
+    next.setAttribute("aria-label", "Next photo");
+    box.appendChild(prev);
+    box.appendChild(next);
+    let index = 0;
+    function paint(){
+      track.style.transform = "translateX(-" + (index * 100) + "%)";
+      counter.textContent = (index + 1) + "/" + urls.length;
+      const all = dots.querySelectorAll(".mb-dot");
+      all.forEach((dot, i) => dot.classList.toggle("on", i === index));
+    }
+    function step(delta){
+      index = Math.min(urls.length - 1, Math.max(0, index + delta));
+      paint();
+    }
+    prev.onclick = event => { event.stopPropagation(); step(-1); };
+    next.onclick = event => { event.stopPropagation(); step(1); };
+    let startX = null;
+    box.addEventListener("touchstart", event => {
+      startX = event.touches[0].clientX;
+    }, {passive:true});
+    box.addEventListener("touchend", event => {
+      if(startX === null) return;
+      const delta = event.changedTouches[0].clientX - startX;
+      startX = null;
+      if(Math.abs(delta) < 40) return;
+      step(delta < 0 ? 1 : -1);
+    }, {passive:true});
+    const heart = document.createElement("span");
+    heart.className = "heart-pop";
+    heart.textContent = "♥";
+    box.appendChild(heart);
+    wrap.appendChild(box);
+    paint();
+  }
+
+  const baseRenderPost = W.renderPost;
+  W.renderPost = async function(post){
+    const card = await baseRenderPost.apply(this, arguments);
+    try{
+      if(card && post){
+        mentionAnchors(card.querySelector(".post-caption"));
+        const paths = await mediaPathsFor(post);
+        if(paths.length > 1){
+          await buildCarousel(card, paths, post);
+          card.classList.add("multi-post");
+        }
+      }
+    }catch(error){ warnOnce("render-post", error); }
+    return card;
+  };
+
+  const baseOpenSharedPost = W.openSharedPost;
+  W.openSharedPost = async function(postId){
+    if(!postId) return;
+    if(caps.multi === false) return baseOpenSharedPost.call(this, postId);
+    try{
+      const {data, error} = await db
+        .from("photo_posts")
+        .select("id,user_id,storage_path,caption,created_at,media_type,media_paths")
+        .eq("id", postId)
+        .maybeSingle();
+      if(error && isMissing(error)){
+        caps.multi = false;
+        return baseOpenSharedPost.call(this, postId);
+      }
+      if(error || !data) return toast("Post nahi mili.");
+      showModal("Post", `<div id="sharedPost"></div>`);
+      const card = await W.renderPost(data);
+      const holder = byId("sharedPost");
+      if(holder && card) holder.appendChild(card);
+    }catch(error){
+      warnOnce("shared-post", error);
+      return baseOpenSharedPost.call(this, postId);
+    }
+  };
+
+  W.mbPreviewPostFiles = function(input){
+    const host = byId("postPreview");
+    if(!host) return;
+    host.innerHTML = "";
+    host.className = "";
+    const files = Array.from((input && input.files) || []);
+    if(!files.length) return;
+    const images = files.filter(file => file.type.indexOf("image/") === 0);
+    const video = files.find(file => file.type.indexOf("video/") === 0);
+    const shown = video ? [] : images.slice(0, 5);
+    const grid = document.createElement("div");
+    grid.className = "post-preview-grid";
+    shown.forEach(file => {
+      const img = document.createElement("img");
+      img.className = "post-preview-thumb";
+      img.src = URL.createObjectURL(file);
+      img.alt = "Selected photo";
+      grid.appendChild(img);
+    });
+    if(shown.length) host.appendChild(grid);
+    if(video){
+      const note = document.createElement("p");
+      note.className = "muted small";
+      note.textContent = "Video ek hi jayega.";
+      host.appendChild(note);
+    }else if(shown.length > 1){
+      const note = document.createElement("p");
+      note.className = "muted small";
+      note.textContent = shown.length + " photos — swipe wala carousel banega.";
+      host.appendChild(note);
+    }else if(files.length > 5){
+      const note = document.createElement("p");
+      note.className = "muted small";
+      note.textContent = "Sirf pehli 5 photos jayengi.";
+      host.appendChild(note);
+    }
+  };
+
+  W.publishPost = async function(){
+    if(!currentUser) return openAuth();
+    const input = byId("postFile");
+    const captionInput = byId("postCaption");
+    const caption = (captionInput && captionInput.value || "").trim();
+    const files = Array.from((input && input.files) || []);
+    if(!files.length) return toast("Choose a photo or video.");
+    const video = files.find(file => file.type.indexOf("video/") === 0);
+    const images = files.filter(file => file.type.indexOf("image/") === 0);
+    const chosen = video ? [video] : images.slice(0, 5);
+    if(!chosen.length) return toast("Choose a photo or video.");
+    const button = byId("postPage") ? byId("postPage").querySelector(".btn") : null;
+    const uploaded = [];
+    try{
+      setButtonLoading(button, true, "Uploading…");
+      for(const file of chosen){
+        uploaded.push(await uploadFile(file, "posts"));
+      }
+      const row = {
+        user_id: currentUser.id,
+        storage_path: uploaded[0],
+        caption,
+        media_type: video ? "video" : "image"
+      };
+      let error = null;
+      if(uploaded.length > 1 && caps.multi !== false){
+        const withPaths = Object.assign({}, row, { media_paths: uploaded });
+        const first = await db.from("photo_posts").insert(withPaths);
+        error = first.error;
+        if(error && isMissing(error)){
+          caps.multi = false;
+          const retry = await db.from("photo_posts").insert(row);
+          error = retry.error;
+          if(!error){
+            try{ await db.storage.from(BUCKET).remove(uploaded.slice(1)); }catch(e){}
+            toast("Ek photo save hui — multi-photo ke liye batch2 SQL chalao.");
+          }
+        }
+      }else{
+        const single = await db.from("photo_posts").insert(row);
+        error = single.error;
+      }
+      if(error) throw error;
+      if(input) input.value = "";
+      if(captionInput) captionInput.value = "";
+      const preview = byId("postPreview");
+      if(preview){ preview.innerHTML = ""; preview.className = ""; }
+      toast(uploaded.length > 1 ? uploaded.length + " photos post ho gayi!" : "Post published!");
+      go("home");
+      await loadFeed();
+    }catch(error){
+      warnOnce("publish-post", error);
+      for(const path of uploaded){
+        try{ await db.storage.from(BUCKET).remove([path]); }catch(e){}
+      }
+      toast(error.message || "Could not publish post.");
+    }finally{
+      setButtonLoading(button, false);
+    }
+  };
+
+  /* ==================== BOOT ==================== */
+  setTimeout(() => {
+    probe().catch(error => warnOnce("probe", error));
+  }, 0);
 })();
 </script>
 </body>
