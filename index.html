@@ -5449,5 +5449,405 @@ body.dark .mb-carousel,body.dark .mb-slide{background:#120b10}
 })();
 </script>
 
+<script>
+/* =========================================================
+   MAHI BABY — PART 9
+   1) Phone pe "Log in" button (email login tak pahunch)
+   2) Chat: "bhej rahe hain…" / "nahi gaya — Retry" + message ka time
+   3) Apni post delete karne ka button
+   4) Story viewers (kisne dekhi)
+========================================================= */
+(function(){
+  "use strict";
+  const W = window;
+  const byId = id => document.getElementById(id);
+  const esc = v => (typeof escapeHTML === "function"
+    ? escapeHTML(v == null ? "" : v)
+    : String(v == null ? "" : v));
+  const toast = m => { try{ notify(m); }catch(e){ try{ alert(m); }catch(_e){} } };
+
+  /* ---------- STYLES ---------- */
+  const css = document.createElement("style");
+  css.id = "mbPart9Styles";
+  css.textContent = `
+  .mb-login-pill{display:none}
+  @media(max-width:850px){
+    .top-actions{gap:6px}
+    .topbar .logo{font-size:18px;letter-spacing:1px}
+    .mb-login-pill{
+      display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;
+      padding:7px 11px;background:var(--surface2);color:var(--primary);
+      font-size:12px;font-weight:800;line-height:1;
+    }
+  }
+  .mb-send-status{display:flex;align-items:center;gap:8px;margin:8px 0 0;
+    padding:7px 11px;border-radius:12px;font-size:12px;font-weight:700}
+  .mb-send-status[data-state="pending"]{background:var(--surface2);color:var(--muted)}
+  .mb-send-status[data-state="failed"]{background:#fdecec;color:#a3282a}
+  .mb-send-status .mb-send-dot{width:8px;height:8px;border-radius:50%;
+    background:currentColor;flex:none;animation:mbSendPulse .9s infinite ease-in-out}
+  .mb-send-status[data-state="failed"] .mb-send-dot{animation:none}
+  .mb-send-status .mb-send-reason{display:block;font-weight:500;font-size:11px;
+    opacity:.85;margin-top:2px;overflow-wrap:anywhere}
+  .mb-send-status button{border:0;border-radius:10px;padding:6px 10px;font-size:12px;
+    font-weight:800;background:#a3282a;color:#fff;margin-left:auto;flex:none}
+  @keyframes mbSendPulse{0%,100%{opacity:.2}50%{opacity:1}}
+  .mb-own-delete{color:#b3261e!important}
+  .mb-story-views{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;
+    display:flex;align-items:center;gap:10px;background:#000000b3;color:#fff;
+    border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;white-space:nowrap}
+  .mb-story-views button{border:0;border-radius:999px;padding:5px 10px;font-size:11px;
+    font-weight:800;background:#fff;color:#5b2340}
+  .mb-viewer-row{display:flex;align-items:center;gap:10px;padding:9px 0;
+    border-bottom:1px solid var(--line)}
+  `;
+  document.head.appendChild(css);
+
+  /* ==================== 1. PHONE LOGIN ==================== */
+  function ensureLoginPill(){
+    let pill = byId("mbLoginPill");
+    if(pill) return pill;
+    const actions = document.querySelector(".top-actions");
+    if(!actions) return null;
+    pill = document.createElement("button");
+    pill.id = "mbLoginPill";
+    pill.type = "button";
+    pill.className = "mb-login-pill";
+    const theme = actions.querySelector(".theme-btn");
+    actions.insertBefore(pill, theme || null);
+    pill.addEventListener("click", () => {
+      if(currentUser && currentUser.email){
+        if(typeof W.logout === "function") W.logout();
+      }else if(typeof W.openEmailLogin === "function"){
+        W.openEmailLogin();
+      }else if(typeof W.openAuth === "function"){
+        W.openAuth();
+      }
+    });
+    return pill;
+  }
+  function paintLoginPill(){
+    const pill = ensureLoginPill();
+    if(!pill) return;
+    const isEmail = !!(currentUser && currentUser.email);
+    pill.textContent = isEmail ? "Log out" : "Log in";
+    pill.title = isEmail ? "Is account se logout karo" : "Purane account se login karo";
+    pill.setAttribute("aria-label", pill.textContent);
+  }
+  const baseUpdateAuth = W.updateAuthButton;
+  W.updateAuthButton = function(){
+    try{ if(typeof baseUpdateAuth === "function") baseUpdateAuth.apply(this, arguments); }catch(e){}
+    try{ paintLoginPill(); }catch(e){}
+  };
+  try{ W.updateAuthButton(); }catch(e){ paintLoginPill(); }
+  try{ db.auth.onAuthStateChange(() => setTimeout(paintLoginPill, 60)); }catch(e){}
+  setTimeout(paintLoginPill, 1200);
+
+  /* ==================== 2. CHAT SEND STATUS ==================== */
+  function ensureSendStatus(){
+    const chat = byId("mbActiveChat");
+    if(!chat) return null;
+    let el = byId("mbSendStatus");
+    if(el && chat.contains(el)) return el;
+    const compose = chat.querySelector(".mb-compose");
+    if(!compose) return null;
+    el = document.createElement("div");
+    el.id = "mbSendStatus";
+    el.className = "mb-send-status";
+    el.hidden = true;
+    compose.parentNode.insertBefore(el, compose);
+    return el;
+  }
+  function setSendStatus(state, text, reason){
+    const el = ensureSendStatus();
+    if(!el) return;
+    if(!state){
+      el.hidden = true;
+      el.innerHTML = "";
+      el.removeAttribute("data-state");
+      return;
+    }
+    el.hidden = false;
+    el.dataset.state = state;
+    el.innerHTML =
+      `<span class="mb-send-dot"></span>` +
+      `<span><span class="mb-send-text">${esc(text)}</span>` +
+      (reason ? `<span class="mb-send-reason">${esc(reason)}</span>` : "") +
+      `</span>` +
+      (state === "failed" ? `<button type="button" id="mbSendRetry">Retry</button>` : "");
+    if(state === "failed"){
+      const retry = byId("mbSendRetry");
+      if(retry) retry.addEventListener("click", () => {
+        if(typeof W.sendMessage === "function") W.sendMessage();
+      });
+    }
+  }
+  W.sendMessage = async function(){
+    if(!currentUser){ if(typeof W.openAuth === "function") return W.openAuth(); return; }
+    if(!activeChat) return chatNotice("Pehle chat kholo.");
+    const input = byId("mbMessageInput");
+    if(!input) return;
+    const content = (input.value || "").trim();
+    if(!content) return;
+    const sendBtn = byId("mbSendMessage");
+    if(sendBtn) sendBtn.disabled = true;
+    input.disabled = true;
+    setSendStatus("pending", "Bhej rahe hain…");
+    let error = null;
+    try{
+      const res = await db.from("messages").insert({
+        conversation_id: activeChat,
+        sender_id: currentUser.id,
+        content,
+        message_type: "text"
+      });
+      error = (res && res.error) || null;
+    }catch(e){ error = e; }
+    input.disabled = false;
+    if(sendBtn) sendBtn.disabled = false;
+    if(error){
+      console.error("send message failed", error);
+      if(!input.value.trim()) input.value = content;
+      setSendStatus("failed", "Nahi gaya — Retry dabao.",
+        String((error && error.message) || error || "").slice(0, 120));
+      try{ input.focus(); }catch(e){}
+      return;
+    }
+    input.value = "";
+    setSendStatus(null);
+    try{ await W.loadMessages(); }catch(e){ console.error(e); }
+  };
+
+  /* ==================== 2b. CHAT TIMESTAMPS ==================== */
+  function fmtChatTime(value){
+    const d = new Date(value);
+    if(isNaN(d.getTime())) return "";
+    const now = new Date();
+    const time = d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    if(d.toDateString() === now.toDateString()) return time;
+    const yesterday = new Date(now.getTime());
+    yesterday.setDate(now.getDate() - 1);
+    if(d.toDateString() === yesterday.toDateString()) return "Kal " + time;
+    const sameYear = d.getFullYear() === now.getFullYear();
+    const day = d.toLocaleDateString([], sameYear
+      ? {day:"numeric", month:"short"}
+      : {day:"numeric", month:"short", year:"numeric"});
+    return day + ", " + time;
+  }
+  const baseLoadMessages9 = W.loadMessages;
+  W.loadMessages = async function(){
+    const original = W.timeAgo;
+    const seen = [];
+    if(typeof original === "function"){
+      W.timeAgo = function(value){
+        try{ seen.push(value); }catch(e){}
+        return original.apply(this, arguments);
+      };
+    }
+    try{
+      return await baseLoadMessages9.apply(this, arguments);
+    }finally{
+      if(typeof original === "function") W.timeAgo = original;
+      try{
+        const nodes = document.querySelectorAll("#mbMessages .mb-message time");
+        if(seen.length && nodes.length === seen.length){
+          nodes.forEach((node, index) => {
+            const iso = seen[index];
+            const label = fmtChatTime(iso);
+            if(!label) return;
+            node.textContent = label;
+            const d = new Date(iso);
+            if(!isNaN(d.getTime())) node.title = d.toLocaleString();
+          });
+        }
+      }catch(e){}
+    }
+  };
+
+  /* ==================== 3. DELETE OWN POST ==================== */
+  const baseRenderPost9 = W.renderPost;
+  W.renderPost = async function(post){
+    const card = await baseRenderPost9.apply(this, arguments);
+    try{
+      if(card && post && currentUser && post.user_id === currentUser.id){
+        const actions = card.querySelector(".post-actions");
+        if(actions && !actions.querySelector(".mb-own-delete")){
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mb-own-delete";
+          btn.textContent = "🗑 Delete";
+          btn.addEventListener("click", event => {
+            event.stopPropagation();
+            event.preventDefault();
+            W.deletePost(post.id);
+          });
+          actions.appendChild(btn);
+        }
+      }
+    }catch(e){ console.warn("part9-delete-btn", e); }
+    return card;
+  };
+  W.deletePost = async function(postId){
+    if(!currentUser) return;
+    if(!confirm("Ye post delete karein? Photo bhi hat jayegi.")) return;
+    try{
+      const {data: post, error: readError} = await db
+        .from("photo_posts")
+        .select("id,user_id,storage_path")
+        .eq("id", postId)
+        .maybeSingle();
+      if(readError || !post) return toast((readError && readError.message) || "Post nahi mili.");
+      if(post.user_id !== currentUser.id) return toast("Ye post tumhari nahi hai.");
+      const {data: removed, error} = await db
+        .from("photo_posts")
+        .delete()
+        .eq("id", postId)
+        .eq("user_id", currentUser.id)
+        .select("id");
+      if(error) return toast(error.message || "Delete nahi hua.");
+      if(!removed || !removed.length){
+        return toast("Delete nahi hua — Supabase me delete policy nahi hai. v9 SQL chalao.");
+      }
+      const paths = [];
+      if(post.storage_path) paths.push(post.storage_path);
+      try{
+        const extra = await db.from("photo_posts").select("media_paths").eq("id", postId).maybeSingle();
+        if(extra && extra.data && Array.isArray(extra.data.media_paths)){
+          extra.data.media_paths.forEach(p => { if(p && paths.indexOf(p) === -1) paths.push(p); });
+        }
+      }catch(e){}
+      if(paths.length){
+        const {error: storageError} = await db.storage.from(BUCKET).remove(paths);
+        if(storageError) console.warn("part9-storage-cleanup", storageError);
+      }
+      try{ closeModal(); }catch(e){}
+      toast("Post delete ho gayi.");
+      try{ await W.loadFeed(); }catch(e){}
+    }catch(e){
+      console.error("part9-delete", e);
+      toast((e && e.message) || "Delete nahi hua.");
+    }
+  };
+
+  /* ==================== 4. STORY VIEWERS ==================== */
+  function myStories(){
+    try{
+      const mine = (storyGroups && storyGroups.get(currentUser.id)) || [];
+      return mine.slice().sort((a,b) => new Date(a.created_at) - new Date(b.created_at));
+    }catch(e){ return []; }
+  }
+  async function storyViewRows(storyIds){
+    if(!storyIds.length) return [];
+    const {data, error} = await db
+      .from("story_views")
+      .select("story_id,viewer_id,created_at")
+      .in("story_id", storyIds)
+      .limit(1000);
+    if(error) throw error;
+    return data || [];
+  }
+  W.openStoryViewers = async function(){
+    if(!currentUser){ if(typeof W.openAuth === "function") W.openAuth(); return; }
+    const mine = myStories();
+    if(!mine.length) return toast("Pehle story daalo.");
+    showModal("Story dekhi kisne", `<div id="mbViewerList"><div class="empty">Loading…</div></div>`);
+    const box = byId("mbViewerList");
+    let rows = [];
+    try{
+      rows = await storyViewRows(mine.map(story => story.id));
+    }catch(error){
+      console.error("part9-story-views", error);
+      if(box) box.innerHTML = `<div class="empty">Story views abhi ON nahi hain — Supabase me v9-delete-story-views.sql chalao.</div>`;
+      return;
+    }
+    if(!box) return;
+    if(!rows.length){
+      box.innerHTML = `<div class="empty">Abhi kisi ne story nahi dekhi.</div>`;
+      return;
+    }
+    const byViewer = new Map();
+    rows.forEach(row => {
+      const viewer = row.viewer_id;
+      if(!viewer) return;
+      const entry = byViewer.get(viewer) || {views:0, last:null, stories:new Set()};
+      entry.views += 1;
+      if(row.story_id) entry.stories.add(row.story_id);
+      if(row.created_at && (!entry.last || new Date(row.created_at) > new Date(entry.last))){
+        entry.last = row.created_at;
+      }
+      byViewer.set(viewer, entry);
+    });
+    const entries = [...byViewer.entries()]
+      .sort((a,b) => new Date(b[1].last || 0) - new Date(a[1].last || 0));
+    box.innerHTML = `<p class="muted small" style="margin:0 0 6px">`
+      + `${entries.length} logon ne dekhi · ${rows.length} views</p>`;
+    for(const [viewer, info] of entries){
+      const profile = await getProfile(viewer);
+      const row = document.createElement("div");
+      row.className = "mb-viewer-row";
+      row.innerHTML = `
+        <img class="avatar small user-link" src="${esc(profile.avatar_url || avatarFallback(profile.display_name))}" alt="">
+        <div style="flex:1;min-width:0">
+          <strong>${esc(profile.display_name || "User")}</strong>
+          <div class="muted small">@${esc(profile.username || "member")} · ${info.stories.size} story · ${esc(timeAgo(info.last))}</div>
+        </div>`;
+      row.querySelector(".avatar").addEventListener("click", () => {
+        try{ openUserProfile(viewer); }catch(e){}
+      });
+      box.appendChild(row);
+    }
+  };
+  const baseViewStory9 = W.viewStory;
+  W.viewStory = async function(userId, index){
+    const result = await baseViewStory9.apply(this, arguments);
+    try{
+      if(currentUser && userId === currentUser.id){
+        await addOwnStoryViewerBar(index || 0);
+      }
+    }catch(e){ console.warn("part9-story-bar", e); }
+    return result;
+  };
+  async function addOwnStoryViewerBar(index){
+    const host = byId("viewerContent");
+    if(!host) return;
+    const view = host.querySelector(".story-view");
+    if(!view || view.querySelector(".mb-story-views")) return;
+    const mine = myStories();
+    const story = mine[index];
+    if(!story) return;
+    let count = 0;
+    try{
+      const {data, error} = await db
+        .from("story_views")
+        .select("viewer_id")
+        .eq("story_id", story.id)
+        .limit(500);
+      if(error) throw error;
+      count = new Set((data || []).map(row => row.viewer_id)).size;
+    }catch(error){
+      console.warn("part9-story-count", error);
+      return;
+    }
+    const bar = document.createElement("div");
+    bar.className = "mb-story-views";
+    const label = document.createElement("span");
+    label.textContent = "👁 " + count + " ne dekhi";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Kaun kaun?";
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      W.openStoryViewers();
+    });
+    bar.appendChild(label);
+    bar.appendChild(button);
+    view.appendChild(bar);
+  }
+
+  /* boot */
+  try{ paintLoginPill(); }catch(e){}
+})();
+</script>
+
 </body>
  </html>
