@@ -509,6 +509,10 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
 .mb-chat-root button.mb-conversation{border-radius:16px}
 .mb-chat-heading{position:sticky;top:60px;z-index:5;background:var(--bg)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---- inbox unread badge (chat_reads) ---- */
+.mb-conv-badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--primary);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1}
+.mb-conversation.has-unread strong{font-weight:800}
+.mb-conversation.has-unread small{color:var(--primary);opacity:.95}
 </style>
 </head>
 <body>
@@ -672,6 +676,7 @@ let feedMode = "latest";
 let profileCache = new Map();
 let signedUrlCache = new Map();
 let activeChat = null;
+let lastSeenMessageId = null;
 let activeChatChannel = null;
 let chatPoller = null;
 let feedPosts = [];
@@ -2028,6 +2033,59 @@ function ensureInboxLayout() {
   return root;
 }
 /* ---------- LOAD CONVERSATIONS ---------- */
+/* ---------- UNREAD STATE (chat_reads) ---------- */
+async function chatUnreadCounts(conversations){
+  const out = new Map();
+  if(!currentUser || !conversations.length) return out;
+  try{
+    const ids = conversations.map(c => c.id);
+    const [readsRes, mineRes] = await Promise.all([
+      db.from("chat_reads").select("conversation_id,last_read_at").eq("user_id", currentUser.id),
+      db.from("messages").select("conversation_id,created_at").eq("sender_id", currentUser.id)
+        .in("conversation_id", ids).order("created_at", { ascending: false }).limit(500)
+    ]);
+    if(readsRes.error){ console.warn("[mahi] chat_reads:", readsRes.error.message); return out; }
+    const readAt = new Map((readsRes.data || []).map(r => [r.conversation_id, new Date(r.last_read_at).getTime()]));
+    const myLast = new Map();
+    (mineRes.data || []).forEach(m => {
+      if(!myLast.has(m.conversation_id)) myLast.set(m.conversation_id, new Date(m.created_at).getTime());
+    });
+    const base = new Map();
+    let oldest = Date.now();
+    conversations.forEach(c => {
+      const b = readAt.get(c.id) || myLast.get(c.id) || (c.created_at ? new Date(c.created_at).getTime() : Date.now());
+      base.set(c.id, b);
+      if(b < oldest) oldest = b;
+    });
+    const { data: recent, error: recentError } = await db.from("messages")
+      .select("conversation_id,created_at,sender_id")
+      .in("conversation_id", ids)
+      .gte("created_at", new Date(oldest).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if(recentError){ console.warn("[mahi] unread:", recentError.message); return out; }
+    (recent || []).forEach(m => {
+      if(m.sender_id === currentUser.id) return;
+      const b = base.get(m.conversation_id);
+      if(b === undefined) return;
+      if(new Date(m.created_at).getTime() > b){
+        out.set(m.conversation_id, (out.get(m.conversation_id) || 0) + 1);
+      }
+    });
+  }catch(error){ console.warn("[mahi] unread:", error); }
+  return out;
+}
+async function markChatRead(conversationId){
+  if(!currentUser || !conversationId) return;
+  try{
+    const { error } = await db.from("chat_reads").upsert({
+      conversation_id: conversationId,
+      user_id: currentUser.id,
+      last_read_at: new Date().toISOString()
+    }, { onConflict: "conversation_id,user_id" });
+    if(error) console.warn("[mahi] chat_reads:", error.message);
+  }catch(error){ console.warn("[mahi] chat_reads:", error); }
+}
 async function loadInbox() {
   ensureInboxLayout();
   const list = document.getElementById("mbConversationList");
@@ -2065,6 +2123,8 @@ async function loadInbox() {
     console.error(convError);
     return;
   }
+  /* ---- unread count (chat_reads) ---- */
+  const unreadByConv = await chatUnreadCounts(conversations || []);
   list.innerHTML = "";
   for (const conversation of conversations || []) {
     let title = conversation.title || "Group chat";
@@ -2103,14 +2163,16 @@ async function loadInbox() {
         : last.message_type === "sticker" ? "Sticker"
         : last.content || "Message";
     }
+    const unread = unreadByConv.get(conversation.id) || 0;
     const button = document.createElement("button");
-    button.className = "mb-conversation";
+    button.className = "mb-conversation" + (unread ? " has-unread" : "");
     button.innerHTML = `
       <span class="mb-chat-avatar">${chatAvatarHTML(otherProfile, title)}</span>
       <span class="mb-conv-info">
         <strong>${chatEscape(title)}</strong>
         <small>${chatEscape(preview.slice(0,65))}${last ? " · " + chatEscape(timeAgo(last.created_at)) : ""}</small>
       </span>
+      ${unread ? `<span class="mb-conv-badge">${unread > 99 ? "99+" : unread}</span>` : ""}
       <span>›</span>`;
     button.addEventListener("click", () => openChat(conversation.id, title, otherId));
     list.appendChild(button);
@@ -2275,7 +2337,9 @@ async function openChat(conversationId, title = "Chat", otherUserId = null) {
   document.getElementById("mbInboxPanel").hidden = true;
   document.getElementById("mbActiveChat").hidden = false;
   document.getElementById("mbChatTitle").textContent = title;
+  lastSeenMessageId = null;
   await loadMessages();
+  markChatRead(conversationId);
   if (chatPoller) clearInterval(chatPoller);
   chatPoller = setInterval(() => {
     if (activeChat && activePage === "inbox") loadMessages(true);
@@ -2525,6 +2589,11 @@ async function loadMessages(silent = false) {
   }
   box.innerHTML = rendered.join("") ||
     `<p class="mb-chat-muted" style="text-align:center">Say hello 👋</p>`;
+  const newestMessage = messages.length ? messages[messages.length - 1] : null;
+  if(newestMessage && newestMessage.id !== lastSeenMessageId){
+    lastSeenMessageId = newestMessage.id;
+    if(!document.hidden && activeChat) markChatRead(activeChat);
+  }
   box.querySelectorAll("[data-uid]").forEach(el => {
     el.addEventListener("click", () => openUserProfile(el.dataset.uid));
   });
