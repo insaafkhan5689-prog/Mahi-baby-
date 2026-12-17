@@ -5368,13 +5368,6 @@ body.dark .mb-carousel,body.dark .mb-slide{background:#120b10}
   };
   W.openEmailLogin = function(){
     openEmailLogin();
-    try{
-      const s = byId("signupTab"); if(s) s.style.display = "none";
-      const l = byId("loginTab"); if(l) l.style.display = "none";
-      const m = byId("modalTitle"); if(m) m.textContent = "Purane account se login";
-      const area = byId("authFormArea");
-      if(area) area.insertAdjacentHTML("beforeend",`<p class="muted small">Sirf un logon ke liye jinka email account pehle se hai.</p>`);
-    }catch(e){}
   };
   W.updatePostNotice = function(){
     const n = byId("postNotice"); if(!n) return;
