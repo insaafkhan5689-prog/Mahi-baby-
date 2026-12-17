@@ -3549,6 +3549,7 @@ if (typeof db !== "undefined") {
       else toast(error.message || "Report fail.");
     }
   };
+  W.__mbUnhide = function(id){ try{ state.hidden.delete(id); }catch(e){} };
   W.toggleBlock = async function(userId){
     if(!currentUser) return openAuth();
     if(!userId || userId === currentUser.id) return;
@@ -5182,5 +5183,271 @@ body.dark .mb-carousel,body.dark .mb-slide{background:#120b10}
   }, 0);
 })();
 </script>
+<script>
+/* =========================================================
+   MAHI BABY — PART 8
+   No login wall (anonymous sign-in) + Blocked users page
+========================================================= */
+(function(){
+  "use strict";
+  const W = window;
+  const byId = id => document.getElementById(id);
+  const esc = v => escapeHTML(v == null ? "" : v);
+  const toast = m => { try{ notify(m); }catch(e){} };
+  let anonFailed = null;
+  let anonBusy = false;
+
+  const css = document.createElement("style");
+  css.textContent = `
+  .forgot-row,#authButton{display:none !important}
+  .quiet-login{margin-top:10px;text-align:center}
+  .quiet-login button{background:none;border:0;color:var(--muted,#8a7280);font-size:12px;text-decoration:underline;cursor:pointer;padding:4px}
+  .blk-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#eee)}
+  .blk-row .avatar{width:42px;height:42px;flex:none}
+  .blk-info{flex:1;min-width:0}
+  .blk-info strong,.blk-info span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .anon-warn{background:#fff3cd;color:#5c4400;border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0}
+  `;
+  document.head.appendChild(css);
+
+  /* ---------- anonymous session ---------- */
+  async function ensureAnon(){
+    if(anonBusy) return;
+    anonBusy = true;
+    try{
+      const {data} = await db.auth.getSession();
+      if(data && data.session){ anonFailed = null; return; }
+      const res = await db.auth.signInAnonymously();
+      if(res.error) throw res.error;
+      anonFailed = null;
+      /* onAuthStateChange reloads feed/profile; make sure state is set even if it is slow */
+      if(res.data && res.data.session && !currentUser){
+        currentUser = res.data.session.user;
+        try{ await loadCurrentProfile(); }catch(e){}
+        updateAuthButton(); updatePostNotice();
+      }
+      maybeFirstRun();
+    }catch(error){
+      console.error("anonymous sign-in failed", error);
+      anonFailed = error;
+      showAnonProblem();
+    }finally{
+      anonBusy = false;
+    }
+  }
+  function showAnonProblem(){
+    updatePostNotice();
+    if(byId("anonWarn")) return;
+    const box = document.createElement("div");
+    box.id = "anonWarn";
+    box.className = "anon-warn";
+    box.textContent = "Supabase me Authentication > Sign In / Providers > Anonymous sign-ins ON karo. Tab tak app sirf dekhne ke liye chalega.";
+    const main = document.querySelector("main") || document.body;
+    main.insertBefore(box, main.firstChild);
+  }
+  function clearAnonProblem(){ const b = byId("anonWarn"); if(b) b.remove(); }
+
+  /* the old "please log in" paths now never show a login wall */
+  const openEmailLogin = W.openAuth;
+  W.openAuth = function(){
+    if(!currentUser){
+      if(anonFailed){ showAnonProblem(); toast("Anonymous sign-in band hai. Supabase me ON karo."); }
+      else { toast("Ek second, account ban raha hai…"); ensureAnon(); }
+      return;
+    }
+  };
+  W.openEmailLogin = function(){
+    openEmailLogin();
+    try{
+      const s = byId("signupTab"); if(s) s.style.display = "none";
+      const l = byId("loginTab"); if(l) l.style.display = "none";
+      const m = byId("modalTitle"); if(m) m.textContent = "Purane account se login";
+      const area = byId("authFormArea");
+      if(area) area.insertAdjacentHTML("beforeend",`<p class="muted small">Sirf un logon ke liye jinka email account pehle se hai.</p>`);
+    }catch(e){}
+  };
+  W.updatePostNotice = function(){
+    const n = byId("postNotice"); if(!n) return;
+    n.textContent = currentUser
+      ? "Photo ya video chuno aur post karo."
+      : "Abhi account nahi ban paya, isliye post nahi ho sakta.";
+  };
+  const baseUpdateAuthButton = W.updateAuthButton;
+  W.updateAuthButton = function(){
+    try{ baseUpdateAuthButton(); }catch(e){}
+    let q = byId("quietLogin");
+    if(!q){
+      q = document.createElement("div");
+      q.id = "quietLogin"; q.className = "quiet-login";
+      const side = document.querySelector(".sidebar .panel");
+      if(side) side.appendChild(q);
+    }
+    const isEmail = !!(currentUser && currentUser.email);
+    q.innerHTML = isEmail
+      ? `<button onclick="logout()">Log out</button>`
+      : `<button onclick="openEmailLogin()">Purana account hai? Email se login</button>`;
+    if(currentUser) clearAnonProblem();
+  };
+  W.logout = async function(){
+    try{ await db.auth.signOut(); }catch(e){}
+    currentUser = null; currentProfile = null; currentProfileId = null;
+    profileCache.clear(); signedUrlCache.clear();
+    toast("Logout ho gaya. Naya account ban raha hai…");
+    await ensureAnon();
+    go("home");
+  };
+  db.auth.onAuthStateChange(event => {
+    if(event === "SIGNED_OUT") setTimeout(ensureAnon, 50);
+    if(event === "SIGNED_IN" || event === "INITIAL_SESSION") setTimeout(maybeFirstRun, 800);
+  });
+
+  /* ---------- first-run name / photo ---------- */
+  async function maybeFirstRun(){
+    try{
+      if(!currentUser || byId("modal") && !byId("modal").classList.contains("hidden")) return;
+      const key = "mb-onboard-" + currentUser.id;
+      if(localStorage.getItem(key)) return;
+      const p = currentProfile || await getProfile(currentUser.id);
+      const name = (p && p.display_name || "").trim();
+      if(name && name !== "User" && name !== "member") { localStorage.setItem(key,"1"); return; }
+      showModal("Apna naam aur photo set karo",`
+        <p class="muted small">Warna sab ko tum "member" dikhoge. Baad me profile se badal sakte ho.</p>
+        <div class="field"><label>Display name</label><input id="frName" maxlength="50" placeholder="Tumhara naam"></div>
+        <div class="field"><label>Profile photo (optional)</label><input id="frAvatar" type="file" accept="image/*"></div>
+        <button class="btn" style="width:100%" onclick="saveFirstRun()">Save</button>
+        <button class="btn soft" style="width:100%;margin-top:8px" onclick="skipFirstRun()">Abhi nahi</button>
+      `);
+    }catch(e){ console.warn("first-run", e); }
+  }
+  W.skipFirstRun = function(){
+    try{ localStorage.setItem("mb-onboard-" + currentUser.id, "1"); }catch(e){}
+    closeModal();
+  };
+  W.saveFirstRun = async function(){
+    const name = byId("frName").value.trim();
+    if(!name){ toast("Naam likho ya 'Abhi nahi' dabao."); return; }
+    try{
+      let avatar_path = currentProfile && currentProfile.avatar_path || null;
+      const file = byId("frAvatar").files[0];
+      if(file){
+        if(!file.type.startsWith("image/")) throw new Error("Image file chuno.");
+        avatar_path = await uploadFile(file,"avatars");
+      }
+      const uname = (currentProfile && currentProfile.username) ||
+        ("user" + currentUser.id.replace(/-/g,"").slice(0,8));
+      const {error} = await db.from("profiles").upsert({
+        user_id: currentUser.id, display_name: name, username: uname,
+        avatar_path, updated_at: new Date().toISOString()
+      },{onConflict:"user_id"});
+      if(error) throw error;
+      profileCache.delete(currentUser.id);
+      await loadCurrentProfile();
+      updateAuthButton();
+      try{ localStorage.setItem("mb-onboard-" + currentUser.id, "1"); }catch(e){}
+      closeModal();
+      toast("Profile set ho gaya!");
+    }catch(error){
+      console.error(error);
+      toast(error.message || "Save nahi hua.");
+    }
+  };
+
+  /* ---------- Blocked users page ---------- */
+  W.openBlockedUsers = async function(){
+    if(!currentUser){ return W.openAuth(); }
+    showModal("Blocked users",`<div class="empty">Loading…</div>`);
+    let rows = [];
+    try{
+      const {data,error} = await db.from("blocks").select("blocked_id").eq("blocker_id", currentUser.id);
+      if(error) throw error;
+      rows = data || [];
+    }catch(error){
+      console.warn("blocks", error);
+      closeModal();
+      return;
+    }
+    const ids = rows.map(r => r.blocked_id).filter(Boolean);
+    let profs = {};
+    if(ids.length){
+      try{
+        const {data} = await db.from("profiles").select("user_id,display_name,username,avatar_path").in("user_id", ids);
+        for(const p of (data||[])){
+          p.avatar_url = p.avatar_path ? await signed(p.avatar_path) : "";
+          profs[p.user_id] = p;
+        }
+      }catch(e){ console.warn("profiles", e); }
+    }
+    renderBlocked(ids, profs);
+  };
+  function renderBlocked(ids, profs){
+    const body = byId("modalBody"); if(!body) return;
+    if(!ids.length){
+      body.innerHTML = `<p class="muted small">0 blocked</p><div class="empty">Abhi kisi ko block nahi kiya</div>`;
+      return;
+    }
+    body.innerHTML = `<p class="muted small" id="blkCount">${ids.length} blocked</p>` + ids.map(id => {
+      const p = profs[id] || {};
+      const name = p.display_name || "member";
+      return `<div class="blk-row" data-id="${esc(id)}">
+        <img class="avatar" src="${esc(p.avatar_url || avatarFallback(name))}" alt="">
+        <div class="blk-info"><strong>${esc(name)}</strong><span class="muted small">@${esc(p.username || "member")}</span></div>
+        <button class="btn soft small" onclick="unblockUser('${esc(id)}', this)">Unblock</button>
+      </div>`;
+    }).join("");
+  }
+  W.unblockUser = async function(userId, btn){
+    if(btn) btn.disabled = true;
+    try{
+      const {error} = await db.from("blocks").delete().eq("blocker_id", currentUser.id).eq("blocked_id", userId);
+      if(error) throw error;
+      if(W.__mbUnhide) W.__mbUnhide(userId);
+      const row = document.querySelector('.blk-row[data-id="'+userId+'"]');
+      if(row) row.remove();
+      const left = document.querySelectorAll(".blk-row").length;
+      const c = byId("blkCount");
+      if(left === 0) renderBlocked([], {});
+      else if(c) c.textContent = left + " blocked";
+      toast("Unblock ho gaya.");
+      if(activePage === "home" && W.loadFeed) W.loadFeed();
+    }catch(error){
+      console.warn("unblock", error);
+      if(btn) btn.disabled = false;
+    }
+  };
+  /* entry points: sidebar + own profile */
+  (function addSidebarButton(){
+    const panel = document.querySelector(".sidebar .panel");
+    if(panel && !byId("blockedBtnSide")){
+      const b = document.createElement("button");
+      b.id = "blockedBtnSide"; b.className = "btn soft";
+      b.style.cssText = "width:100%;margin-top:8px";
+      b.textContent = "Blocked users";
+      b.onclick = () => W.openBlockedUsers();
+      const msgs = Array.from(panel.querySelectorAll("button")).pop();
+      if(msgs) msgs.insertAdjacentElement("afterend", b); else panel.appendChild(b);
+    }
+  })();
+  const baseOpenProfile = W.openProfile;
+  W.openProfile = async function(userId){
+    const r = await baseOpenProfile.apply(this, arguments);
+    try{
+      const head = document.querySelector("#profileContent .profile-head");
+      if(head && currentUser && userId === currentUser.id && !head.querySelector("#blockedBtnProfile")){
+        const edit = Array.from(head.querySelectorAll("button")).find(b => /Edit profile/i.test(b.textContent));
+        const b = document.createElement("button");
+        b.id = "blockedBtnProfile"; b.className = "btn outline small";
+        b.textContent = "Blocked users";
+        b.onclick = () => W.openBlockedUsers();
+        if(edit) edit.insertAdjacentElement("afterend", b); else head.appendChild(b);
+      }
+    }catch(e){}
+    return r;
+  };
+
+  W.updateAuthButton();
+  ensureAnon();
+})();
+</script>
+
 </body>
  </html>
