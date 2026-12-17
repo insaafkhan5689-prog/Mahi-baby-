@@ -661,8 +661,8 @@ body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#
    MAHI BABY — PART 2
    SUPABASE + CORE SOCIAL FEATURES
 ========================================== */
-const SUPABASE_URL = "https://jhvmqedhxkahjroyquty.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ItB77qS23ODZE5xlTCs5Xw_7AFljOyX";
+const SUPABASE_URL = "https://qsqbkggnbrzglzscmvea.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ug2REw1bT6eRQSqBHcyZRw_kcD5llVH";
 const BUCKET = "Mahi baby";
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -5803,7 +5803,7 @@ body.dark .mb-carousel,body.dark .mb-slide{background:#120b10}
     try{
       const {data: post, error: readError} = await db
         .from("photo_posts")
-        .select("id,user_id,storage_path")
+        .select("id,user_id,storage_path,media_paths")
         .eq("id", postId)
         .maybeSingle();
       if(readError || !post) return toast((readError && readError.message) || "Post nahi mili.");
@@ -5818,14 +5818,7 @@ body.dark .mb-carousel,body.dark .mb-slide{background:#120b10}
       if(!removed || !removed.length){
         return toast("Delete nahi hua — Supabase me delete policy nahi hai. v9 SQL chalao.");
       }
-      const paths = [];
-      if(post.storage_path) paths.push(post.storage_path);
-      try{
-        const extra = await db.from("photo_posts").select("media_paths").eq("id", postId).maybeSingle();
-        if(extra && extra.data && Array.isArray(extra.data.media_paths)){
-          extra.data.media_paths.forEach(p => { if(p && paths.indexOf(p) === -1) paths.push(p); });
-        }
-      }catch(e){}
+      const paths = [...new Set([post.storage_path, ...(post.media_paths || [])].filter(Boolean))];
       if(paths.length){
         const {error: storageError} = await db.storage.from(BUCKET).remove(paths);
         if(storageError) console.warn("part9-storage-cleanup", storageError);
