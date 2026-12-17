@@ -5,6 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff8f6">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MAHI BABY">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="MAHI BABY">
+<meta name="description" content="Share moments. Build connections. Keep memories.">
 <title>MAHI BABY · Social Studio</title>
 <script>window.__mahiEntryUrl={hash:location.hash,search:location.search};</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -453,6 +463,15 @@ body{transition:background .3s,color .3s;-webkit-tap-highlight-color:transparent
 .bottom-nav button{transition:color .2s,transform .15s;opacity:.65}
 .bottom-nav button.active{opacity:1;transform:translateY(-2px)}
 .bottom-nav button.active::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--primary);margin:3px auto 0}
+/* ---- install as app: phone banner ---- */
+.mb-install-banner{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:16px;background:linear-gradient(135deg,#a94370,#d66e91);color:#fff8f6;box-shadow:0 10px 26px rgba(90,35,65,.28)}
+.mb-install-banner.hidden{display:none}
+.mb-install-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.mb-install-text strong{font-size:13px}
+.mb-install-text small{font-size:11px;opacity:.88}
+.mb-install-banner .btn{background:#fff8f6;color:#a94370;border:0;padding:8px 14px;border-radius:12px;font-weight:800;font-size:12px}
+.mb-install-banner .icon-btn{color:#fff8f6;background:transparent;border:0;font-size:20px;line-height:1;padding:2px 4px}
+@media(min-width:851px){.mb-install-banner{display:none}}
 .top-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--primary2)}
 .profile-cover{height:110px;border-radius:16px;background:linear-gradient(120deg,#f1b5cb,#f8dce7 55%,#ffe9e0);margin-bottom:-48px}
 body.dark .profile-cover{background:linear-gradient(120deg,#6a2f4d,#3a1f2f 60%,#2c1d27)}
@@ -3859,51 +3878,29 @@ if (typeof db !== "undefined") {
   }
 
   /* ---------- INSTALL AS APP (PWA) ---------- */
-  function setupManifest(){
+  /* Real manifest + icons repo me hain (manifest.webmanifest, icon-*.png).
+     Service worker sirf app shell cache karta hai — photos/API nahi. */
+  function registerServiceWorker(){
     try{
-      const icon = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">`+
-        `<rect width="512" height="512" rx="104" fill="#a94370"/>`+
-        `<text x="50%" y="60%" text-anchor="middle" font-size="230" font-family="Arial,sans-serif" fill="#fff8f6">MB</text></svg>`
-      );
-      const manifest = {
-        name: "MAHI BABY Social Studio",
-        short_name: "MAHI BABY",
-        description: "Share moments. Build connections. Keep memories.",
-        start_url: location.pathname,
-        scope: location.pathname,
-        display: "standalone",
-        background_color: "#fff8f6",
-        theme_color: "#a94370",
-        icons: [{ src: icon, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
-      };
-      const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
-      let link = document.querySelector('link[rel="manifest"]');
-      if(!link){
-        link = document.createElement("link");
-        link.rel = "manifest";
-        document.head.appendChild(link);
-      }
-      link.href = blobUrl;
-      const metas = [
-        ["apple-mobile-web-app-capable","yes"],
-        ["apple-mobile-web-app-title","MAHI BABY"],
-        ["apple-mobile-web-app-status-bar-style","default"],
-        ["mobile-web-app-capable","yes"]
-      ];
-      metas.forEach(([name, content]) => {
-        let meta = document.querySelector(`meta[name="${name}"]`);
-        if(!meta){
-          meta = document.createElement("meta");
-          meta.name = name;
-          document.head.appendChild(meta);
-        }
-        meta.content = content;
-      });
-    }catch(error){ warnOnce("manifest", error); }
+      if(!("serviceWorker" in navigator)) return;
+      const okProto = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      if(!okProto) return;
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => warnOnce("sw", error));
+    }catch(error){ warnOnce("sw", error); }
+  }
+  function setupManifest(){ registerServiceWorker(); }
+  function isInstalledApp(){
+    try{
+      return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    }catch(e){ return false; }
+  }
+  function installBannerDismissed(){
+    try{
+      const at = Number(localStorage.getItem("mbInstallDismissedAt") || 0);
+      return at && (Date.now() - at) < 7*24*60*60*1000;
+    }catch(e){ return false; }
   }
   function setupInstallButton(){
-    const panel = document.querySelector(".sidebar .panel .btn.soft:last-of-type");
     const host = document.querySelector(".sidebar .panel");
     if(host && !byId("installBtn")){
       const button = document.createElement("button");
@@ -3913,35 +3910,79 @@ if (typeof db !== "undefined") {
       button.textContent = "⬇ Install app";
       host.appendChild(button);
     }
+    let banner = byId("mbInstallBanner");
+    if(!banner){
+      banner = document.createElement("div");
+      banner.id = "mbInstallBanner";
+      banner.className = "mb-install-banner hidden";
+      banner.innerHTML = `
+        <span class="mb-install-text">
+          <strong>App ki tarah install karo</strong>
+          <small>Home screen pe icon · browser bar ke bina</small>
+        </span>
+        <button type="button" class="btn" id="mbInstallYes">Install</button>
+        <button type="button" class="icon-btn" id="mbInstallNo" aria-label="Baad me">×</button>`;
+      document.body.appendChild(banner);
+    }
     const button = byId("installBtn");
-    if(!button) return;
-    const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
-    if(!standalone) button.classList.remove("hidden");
+    const showBanner = () => {
+      if(isInstalledApp() || installBannerDismissed()) return;
+      const el = byId("mbInstallBanner");
+      if(el) el.classList.remove("hidden");
+    };
+    const hideBanner = () => {
+      const el = byId("mbInstallBanner");
+      if(el) el.classList.add("hidden");
+    };
+    if(button && !isInstalledApp()) button.classList.remove("hidden");
+    if(byId("mbInstallNo")){
+      byId("mbInstallNo").addEventListener("click", () => {
+        hideBanner();
+        try{ localStorage.setItem("mbInstallDismissedAt", String(Date.now())); }catch(e){}
+      });
+    }
+    if(byId("mbInstallYes")){
+      byId("mbInstallYes").addEventListener("click", async () => {
+        if(state.installPrompt){
+          state.installPrompt.prompt();
+          try{ await state.installPrompt.userChoice; }catch(e){}
+          state.installPrompt = null;
+          hideBanner();
+          return;
+        }
+        showInstallHelp();
+      });
+    }
     window.addEventListener("beforeinstallprompt", event => {
       event.preventDefault();
       state.installPrompt = event;
-      button.classList.remove("hidden");
+      if(button) button.classList.remove("hidden");
+      showBanner();
     });
     window.addEventListener("appinstalled", () => {
       state.installPrompt = null;
-      button.classList.add("hidden");
+      if(button) button.classList.add("hidden");
+      hideBanner();
       toast("App install ho gaya.");
     });
-    button.addEventListener("click", async () => {
+    if(button) button.addEventListener("click", async () => {
       if(state.installPrompt){
         state.installPrompt.prompt();
         try{ await state.installPrompt.userChoice; }catch(e){}
         state.installPrompt = null;
         return;
       }
-      showModal("Install app", `
-        <div class="stack">
-          <p class="muted small">Browser menu kholo aur <strong>Add to Home screen</strong> / <strong>Install app</strong> chuno.</p>
-          <p class="muted small">Chrome me: ⋮ menu → Install app. iPhone me: Share → Add to Home Screen.</p>
-          <button class="btn outline" onclick="closeModal()">OK</button>
-        </div>
-      `);
+      showInstallHelp();
     });
+  }
+  function showInstallHelp(){
+    showModal("Install app", `
+      <div class="stack">
+        <p class="muted small">Browser menu kholo aur <strong>Add to Home screen</strong> / <strong>Install app</strong> chuno.</p>
+        <p class="muted small">Chrome me: ⋮ menu → Install app. iPhone me: Share → Add to Home Screen.</p>
+        <button class="btn outline" onclick="closeModal()">OK</button>
+      </div>
+    `);
   }
 
   /* ---------- BOOT ---------- */
